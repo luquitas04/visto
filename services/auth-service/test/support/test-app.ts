@@ -61,9 +61,10 @@ export async function createTestApp(): Promise<TestApp> {
     JWT_ACCESS_SECRET: JWT_TEST_SECRET,
   });
 
-  const { startApp } = await import('../../src/bootstrap.js');
+  const { startHybridApp } = await import('@visto/nest-common');
+  const { AppModule } = await import('../../src/app.module.js');
   const { PrismaService: PrismaServiceClass } = await import('../../src/prisma/prisma.service.js');
-  const app = await startApp();
+  const app = await startHybridApp(AppModule, QUEUES.AUTH);
   const prisma = app.get(PrismaServiceClass);
 
   const client: ClientProxy = ClientProxyFactory.create({

@@ -20,7 +20,7 @@ Leé el documento correspondiente **solo cuando la tarea lo necesite**:
 ```
 app/        web (Next.js) · mobile (Expo) · api-gateway (NestJS, única entrada HTTP pública)
 services/   auth-service · catalog-service · cart-service · order-service · payment-service
-packages/   config (tsconfig/ESLint/Prettier) · domain (tipos y funciones puras) · contracts (patterns, eventos, payloads)
+packages/   config (tsconfig/ESLint/Prettier) · domain (tipos y funciones puras) · contracts (patterns, eventos, payloads) · nest-common (piezas compartidas de los servicios NestJS: RPC, RabbitMQ, env, logger)
 tests/load/ scripts de k6
 docs/       documentación de referencia
 ```

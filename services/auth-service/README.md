@@ -40,9 +40,9 @@ yarn workspace auth-service prisma:migrate
 
 ## Mensajeria
 
-- Cola `auth_queue` (durable), `prefetchCount` 10, ack manual: `RpcContextInterceptor` confirma cada mensaje exactamente una vez, termine bien o con error.
+- Cola `auth_queue` (durable), `prefetchCount` 10, ack manual: `RpcContextInterceptor` (de `@visto/nest-common`) confirma cada mensaje exactamente una vez, termine bien o con error.
 - Cada log dentro de un handler lleva el `correlationId` del mensaje (`meta.correlationId`).
-- `RpcExceptionFilter` garantiza que el cliente siempre reciba un `RpcErrorBody`. Para errores de negocio usa `createRpcError(statusCode, message)` de `src/common/rpc-error.ts`.
+- `RpcExceptionFilter` garantiza que el cliente siempre reciba un `RpcErrorBody`. Para errores de negocio usa `createRpcError(statusCode, message)` de `@visto/nest-common`.
 
 ## Patterns RPC
 
@@ -76,10 +76,11 @@ Todos reciben `RpcMessage<T>` (`{ meta, data }`). Los marcados con `meta.userId`
 ## Notas
 
 - NestJS 12 es ESM: el paquete usa `"type": "module"`, imports relativos con extension `.js` y Jest corre con `--experimental-vm-modules`.
+- El arranque (`startHybridApp`), la validacion base de entorno, el logger, el filtro y el interceptor RPC viven en `packages/nest-common` (ver su README).
 
 ## Docker
 
-- `services/auth-service/Dockerfile` (contexto: raiz del repo) es multi-stage: `turbo prune auth-service --docker`, `yarn install --immutable`, `turbo run build` (ejecuta `prisma:generate`, el cliente queda dentro de `dist/generated`) y un stage de dependencias de produccion.
+- `services/auth-service/Dockerfile` (contexto: raiz del repo) es multi-stage: `turbo prune auth-service --docker`, `yarn install --immutable`, `turbo run build` (ejecuta `prisma:generate`, el cliente queda dentro de `dist/generated`) y un stage de dependencias de produccion. El stage `runtime` copia el `dist` de `contracts` y de `nest-common`.
 - `prisma` es dependencia de produccion porque `migrate deploy` corre al arrancar. Como Yarn tiene deshabilitados los build scripts, el stage de dependencias ejecuta `prisma version` para descargar el schema engine (linux-musl) durante el build.
 - Arranque: `prisma migrate deploy && exec node dist/main.js`. Si la migracion falla, el contenedor termina con codigo distinto de cero y no se levanta el servicio.
 - El `HEALTHCHECK` consulta `/health` en el puerto interno 3101. En compose no se publica ningun puerto.

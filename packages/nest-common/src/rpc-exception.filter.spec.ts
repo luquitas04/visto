@@ -1,5 +1,10 @@
 import { jest } from '@jest/globals';
-import { type ArgumentsHost, BadRequestException, NotFoundException } from '@nestjs/common';
+import {
+  type ArgumentsHost,
+  BadRequestException,
+  HttpException,
+  NotFoundException,
+} from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import type { PinoLogger } from 'nestjs-pino';
 import { lastValueFrom, type Observable } from 'rxjs';
@@ -38,6 +43,26 @@ describe('RpcExceptionFilter', () => {
     expect(await catchError(filter, new BadRequestException(['a', 'b']))).toEqual({
       statusCode: 400,
       message: ['a', 'b'],
+      error: 'Bad Request',
+    });
+  });
+
+  it('passes through an HttpException whose response is an RpcErrorBody', async () => {
+    const { filter } = buildFilter();
+    const body = { statusCode: 403, message: 'Prohibido.', error: 'Forbidden' };
+
+    expect(await catchError(filter, new HttpException(body, 403))).toEqual(body);
+  });
+
+  it('falls back to the exception message when the response has no usable message', async () => {
+    const { filter } = buildFilter();
+
+    expect(await catchError(filter, new HttpException('Texto plano.', 418))).toMatchObject({
+      statusCode: 418,
+      message: 'Texto plano.',
+    });
+    expect(await catchError(filter, new HttpException({ message: 5 }, 400))).toMatchObject({
+      statusCode: 400,
       error: 'Bad Request',
     });
   });

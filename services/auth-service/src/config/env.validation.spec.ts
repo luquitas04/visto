@@ -1,4 +1,5 @@
-import { NodeEnv, validate } from './env.validation.js';
+import { NodeEnv } from '@visto/nest-common';
+import { validate } from './env.validation.js';
 
 const validConfig = {
   RABBITMQ_URL: 'amqp://visto:visto@localhost:5672',

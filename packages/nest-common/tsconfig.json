@@ -1,0 +1,10 @@
+{
+  "extends": "@visto/config/tsconfig.nest.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "incremental": false,
+    "types": ["jest", "node"]
+  },
+  "include": ["src"]
+}

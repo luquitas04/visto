@@ -9,8 +9,7 @@ import type {
   UpdateProfilePayload,
   UserProfile,
 } from '@visto/contracts';
-import { requireUserId } from '../common/require-user-id.js';
-import { createRpcError } from '../common/rpc-error.js';
+import { createRpcError, requireUserId } from '@visto/nest-common';
 import { TokenService } from '../tokens/token.service.js';
 import { UsersService } from '../users/users.service.js';
 import { PasswordService } from './password.service.js';

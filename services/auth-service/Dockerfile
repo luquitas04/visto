@@ -29,6 +29,8 @@ WORKDIR /repo
 COPY --from=deps /repo/node_modules ./node_modules
 COPY --from=builder /repo/packages/contracts/package.json ./packages/contracts/package.json
 COPY --from=builder /repo/packages/contracts/dist ./packages/contracts/dist
+COPY --from=builder /repo/packages/nest-common/package.json ./packages/nest-common/package.json
+COPY --from=builder /repo/packages/nest-common/dist ./packages/nest-common/dist
 COPY --from=builder /repo/services/auth-service/package.json ./services/auth-service/package.json
 COPY --from=builder /repo/services/auth-service/dist ./services/auth-service/dist
 COPY --from=builder /repo/services/auth-service/prisma ./services/auth-service/prisma

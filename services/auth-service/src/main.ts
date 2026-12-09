@@ -1,3 +1,5 @@
-import { startApp } from './bootstrap.js';
+import { QUEUES } from '@visto/contracts';
+import { startHybridApp } from '@visto/nest-common';
+import { AppModule } from './app.module.js';
 
-void startApp();
+void startHybridApp(AppModule, QUEUES.AUTH);

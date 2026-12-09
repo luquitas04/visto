@@ -1,0 +1,55 @@
+# @visto/nest-common
+
+Codigo compartido por los servicios NestJS de Visto (hibridos: RabbitMQ + `GET /health`). ESM, compila a `dist` con declaraciones (`yarn workspace @visto/nest-common build`). Turborepo lo construye antes que los servicios (`^build`).
+
+## Contenido
+
+| Export | Que hace |
+| --- | --- |
+| `createRpcError(statusCode, message)`, `buildRpcErrorBody`, `getReasonPhrase` | Errores de negocio con forma `RpcErrorBody` |
+| `RpcExceptionFilter` | Garantiza que el cliente siempre reciba un `RpcErrorBody` (500 generico para errores inesperados) |
+| `RpcContextInterceptor` | Ack manual exactamente una vez, `correlationId` en los logs y log `RPC message handled` |
+| `requireUserId(meta)`, `INVALID_SESSION_MESSAGE` | Devuelve `meta.userId` o responde 401 `Sesión inválida o vencida.` |
+| `RMQ_PREFETCH_COUNT`, `buildRmqServerOptions(url, queue)` | Opciones del microservicio RMQ (durable, `noAck: false`, prefetch 10) |
+| `buildRmqHealthCheckOptions(url, queue)` | Argumento de `MicroserviceHealthIndicator.pingCheck` (timeout 3 s) |
+| `startHybridApp(appModule, queue)` | Crea la app Express con logger pino, conecta RMQ, activa shutdown hooks y escucha en `PORT` |
+| `NodeEnv`, `LOG_LEVELS`, `BaseEnvironmentVariables`, `createEnvValidator(cls)` | Validacion de entorno (`NODE_ENV`, `PORT`, `RABBITMQ_URL`, `LOG_LEVEL`) |
+| `createLoggerModule()` | `LoggerModule` de nestjs-pino con `LOG_LEVEL` y pino-pretty en `development` |
+
+## Como lo usa un servicio nuevo
+
+1. Agregar `"@visto/nest-common": "workspace:*"` a `dependencies` (junto con las peer dependencies: Nest, rxjs, pino, amqplib, class-validator, class-transformer y `@visto/contracts`).
+2. En `Dockerfile`, copiar `packages/nest-common/package.json` y `packages/nest-common/dist` al stage `runtime`, igual que contracts.
+3. Entorno propio que extiende la base (el default de `PORT` se puede sobrescribir):
+
+```ts
+export class EnvironmentVariables extends BaseEnvironmentVariables {
+  override PORT: number = 3102;
+
+  @IsString()
+  DATABASE_URL!: string;
+}
+
+export const validate = createEnvValidator(EnvironmentVariables);
+```
+
+4. `app.module.ts`:
+
+```ts
+@Module({
+  imports: [ConfigModule.forRoot({ isGlobal: true, validate }), createLoggerModule()],
+  providers: [
+    { provide: APP_INTERCEPTOR, useClass: RpcContextInterceptor },
+    { provide: APP_FILTER, useClass: RpcExceptionFilter },
+  ],
+})
+export class AppModule {}
+```
+
+5. `main.ts`: `void startHybridApp(AppModule, QUEUES.CATALOG);`
+6. Health: `microservice.pingCheck('rabbitmq', buildRmqHealthCheckOptions(url, QUEUES.CATALOG))`.
+
+## Scripts
+
+- `yarn workspace @visto/nest-common build` / `lint` / `typecheck` / `test`.
+- El test exige 80% de lineas sobre `src` (sin `index.ts`).

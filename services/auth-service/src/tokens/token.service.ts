@@ -2,8 +2,7 @@ import { HttpStatus, Injectable, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { type AccessTokenClaims, type AuthTokens, Role } from '@visto/contracts';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { INVALID_SESSION_MESSAGE } from '../common/require-user-id.js';
-import { createRpcError } from '../common/rpc-error.js';
+import { INVALID_SESSION_MESSAGE, createRpcError } from '@visto/nest-common';
 import type { User } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
