@@ -10,6 +10,7 @@ Codigo compartido por los servicios NestJS de Visto (hibridos: RabbitMQ + `GET /
 | `RpcExceptionFilter` | Garantiza que el cliente siempre reciba un `RpcErrorBody` (500 generico para errores inesperados) |
 | `RpcContextInterceptor` | Ack manual exactamente una vez, `correlationId` en los logs y log `RPC message handled` |
 | `requireUserId(meta)`, `INVALID_SESSION_MESSAGE` | Devuelve `meta.userId` o responde 401 `Sesión inválida o vencida.` |
+| `requireRole(meta, role)`, `FORBIDDEN_MESSAGE` | Responde 403 `No tenés permisos para esta acción.` si `meta.role` no es el rol requerido (defensa en profundidad tras el guard del gateway) |
 | `RMQ_PREFETCH_COUNT`, `buildRmqServerOptions(url, queue)` | Opciones del microservicio RMQ (durable, `noAck: false`, prefetch 10) |
 | `buildRmqHealthCheckOptions(url, queue)` | Argumento de `MicroserviceHealthIndicator.pingCheck` (timeout 3 s) |
 | `startHybridApp(appModule, queue)` | Crea la app Express con logger pino, conecta RMQ, activa shutdown hooks y escucha en `PORT` |

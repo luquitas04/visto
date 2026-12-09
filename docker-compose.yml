@@ -51,6 +51,24 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  catalog-service:
+    build:
+      context: .
+      dockerfile: services/catalog-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3102
+      DATABASE_URL: postgresql://${POSTGRES_USER:-visto}:${POSTGRES_PASSWORD:-visto}@postgres:5432/catalog_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-visto}:${RABBITMQ_DEFAULT_PASS:-visto}@rabbitmq:5672
+      LOW_STOCK_THRESHOLD: 10
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
   api-gateway:
     build:
       context: .
@@ -70,6 +88,8 @@ services:
       rabbitmq:
         condition: service_healthy
       auth-service:
+        condition: service_healthy
+      catalog-service:
         condition: service_healthy
 
 volumes:
