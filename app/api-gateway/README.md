@@ -1,6 +1,6 @@
 # api-gateway
 
-Unica entrada HTTP publica de Visto (NestJS). Expone la API REST y se comunica con los servicios por RabbitMQ. Incluye configuracion validada, logs con correlation id, seguridad, Swagger, health check, autenticacion JWT, roles y los endpoints de auth/usuarios.
+Unica entrada HTTP publica de Visto (NestJS). Expone la API REST y se comunica con los servicios por RabbitMQ. Incluye configuracion validada, logs con correlation id, seguridad, Swagger, health check, autenticacion JWT, roles y los endpoints de auth, usuarios y catalogo.
 
 ## Variables de entorno
 
@@ -36,7 +36,32 @@ Ver `.env.example`. La app falla al arrancar si falta una requerida.
 | `GET /users/me`          | autenticado   | 200 `UserProfile`                           |
 | `PATCH /users/me`        | autenticado   | 200 `UserProfile` (al menos un campo)       |
 
-Cada ruta traduce el request a una llamada RPC a auth-service (`QUEUES.AUTH`) con DTOs validados.
+Cada ruta de auth y usuarios traduce el request a una llamada RPC a auth-service (`QUEUES.AUTH`) con DTOs validados.
+
+### Catalogo
+
+Las rutas de catalogo llaman a catalog-service (`QUEUES.CATALOG`). Las publicas responden con `Cache-Control: public, max-age=60` solo en 200 (los errores no lo llevan); las de admin no setean cache.
+
+| Ruta | Acceso | Pattern | Respuesta | Cache-Control |
+| --- | --- | --- | --- | --- |
+| `GET /products` | publico | `LIST_PRODUCTS` | 200 `Paginated<ProductSummary>` | `public, max-age=60` |
+| `GET /products/:slug` | publico | `GET_PRODUCT` | 200 `ProductDetail` | `public, max-age=60` |
+| `GET /collections/:slug` | publico | `GET_COLLECTION` | 200 `CollectionDetail` | `public, max-age=60` |
+| `GET /admin/products` | ADMIN | `ADMIN_LIST_PRODUCTS` | 200 `Paginated<AdminProduct>` | no |
+| `GET /admin/products/:id` | ADMIN | `ADMIN_GET_PRODUCT` | 200 `AdminProduct` | no |
+| `POST /admin/products` | ADMIN | `CREATE_PRODUCT` | 201 `AdminProduct` | no |
+| `PATCH /admin/products/:id` | ADMIN | `UPDATE_PRODUCT` | 200 `AdminProduct` (al menos un campo) | no |
+| `DELETE /admin/products/:id` | ADMIN | `DELETE_PRODUCT` | 200 `AdminProduct` (baja logica) | no |
+| `POST /admin/products/:id/variants` | ADMIN | `CREATE_VARIANT` | 201 `AdminVariant` | no |
+| `PATCH /admin/products/:id/variants/:variantId` | ADMIN | `UPDATE_VARIANT` | 200 `AdminVariant` (al menos un campo) | no |
+| `DELETE /admin/products/:id/variants/:variantId` | ADMIN | `DELETE_VARIANT` | 200 `AdminVariant` (baja logica) | no |
+
+Reglas de validacion:
+
+- Listados: `page` (>= 1), `pageSize` (1 a `PAGINATION.MAX_PAGE_SIZE`, default 20), `sort` (default `newest`), `shape`, `material`, `frameSize` y `color` como valores separados por coma (se recortan, se descartan los vacios, hasta `MAX_FILTER_VALUES`), `minPrice`/`maxPrice` (enteros; el minimo no puede superar al maximo) y `search`. El listado admin suma `isActive` (`true`/`false`) y `stockStatus`.
+- Slug en la ruta que no cumple `SLUG_PATTERN` o supera `SLUG_MAX_LENGTH`: 404 con el mismo mensaje del servicio, sin llamada RPC. Ids de admin que no son UUID: 400 `El identificador no es válido.`.
+- Crear producto: 1 a `MAX_VARIANTS_PER_PRODUCT` variantes sin SKUs repetidos. `model3dUrl` y las imagenes aceptan una ruta relativa (`/...`, no `//`) o una URL `https://`; `model3dUrl: null` en el PATCH lo quita.
+- Errores del servicio (404, 409, 403) se devuelven con su mismo status y cuerpo.
 
 ## Autenticacion y roles
 

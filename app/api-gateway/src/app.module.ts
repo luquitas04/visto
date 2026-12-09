@@ -13,6 +13,7 @@ import { TOO_MANY_REQUESTS_MESSAGE } from './common/throttler.constants.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { type EnvironmentVariables, NodeEnv, validate } from './config/env.validation.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { HealthModule } from './health/health.module.js';
 import { RpcModule } from './rpc/rpc.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -46,6 +47,7 @@ import { UsersModule } from './users/users.module.js';
     HealthModule,
     AuthModule,
     UsersModule,
+    CatalogModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
