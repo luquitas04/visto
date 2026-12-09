@@ -3,7 +3,7 @@ import { PATTERNS } from './patterns';
 import { QUEUES } from './queues';
 
 const RPC_PATTERN_FORMAT = /^[a-z]+\.[a-z]+(-[a-z]+)*$/;
-const EVENT_FORMAT = /^[a-z]+\.[a-z]+$/;
+const EVENT_FORMAT = /^[a-z]+\.[a-z]+(-[a-z]+)*$/;
 
 const allPatterns = Object.values(PATTERNS).flatMap((group) => Object.values(group));
 
@@ -24,7 +24,7 @@ describe('contracts', () => {
     });
   });
 
-  it('has unique events named in the past tense with dots', () => {
+  it('has unique events named <entity>.<past-tense> in kebab-case', () => {
     const events = Object.values(EVENTS);
     expect(new Set(events).size).toBe(events.length);
     events.forEach((event) => expect(event).toMatch(EVENT_FORMAT));

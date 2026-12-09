@@ -47,7 +47,7 @@ docs/       documentación de referencia
 - **kebab-case:** nombres de archivos (`product.service.ts`, `product-card.tsx`), salvo los archivos especiales de Next.
 - TypeScript `strict`, sin `any` (usá `unknown` y validá). Booleanos con `is`/`has`/`can`/`should`. Funciones con verbo.
 - Sin código comentado ni `console.log`: el backend usa su logger.
-- Montos en **centavos, como enteros**.
+- Montos en **pesos enteros, sin centavos** (`125000` = $125.000). Solo payment-service convierte a centavos al hablar con Stripe.
 
 **Backend (NestJS)**
 - Lógica de negocio en el `service`, nunca en el controller. DTOs con `class-validator` en el gateway.

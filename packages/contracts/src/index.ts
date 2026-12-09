@@ -6,3 +6,4 @@ export * from './messages';
 export * from './errors';
 export * from './pagination';
 export * from './auth';
+export * from './catalog';
