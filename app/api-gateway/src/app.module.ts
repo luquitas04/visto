@@ -9,6 +9,7 @@ import { assignCorrelationId } from './common/correlation-id.js';
 import { CorrelationIdMiddleware } from './common/correlation-id.middleware.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
+import { TOO_MANY_REQUESTS_MESSAGE } from './common/throttler.constants.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { type EnvironmentVariables, NodeEnv, validate } from './config/env.validation.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -36,7 +37,10 @@ import { UsersModule } from './users/users.module.js';
         },
       }),
     }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 100 }],
+      errorMessage: TOO_MANY_REQUESTS_MESSAGE,
+    }),
     JwtModule.register({ global: true }),
     RpcModule,
     HealthModule,

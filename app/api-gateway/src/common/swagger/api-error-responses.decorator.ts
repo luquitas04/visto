@@ -5,6 +5,7 @@ import { STATUS_CODES } from 'node:http';
 import { INVALID_SESSION_MESSAGE } from '../guards/jwt-auth.guard.js';
 import { FORBIDDEN_MESSAGE } from '../guards/roles.guard.js';
 import { SERVICE_TIMEOUT_MESSAGE } from '../../rpc/rpc.constants.js';
+import { TOO_MANY_REQUESTS_MESSAGE } from '../throttler.constants.js';
 import { ErrorResponseDto } from './error-response.dto.js';
 
 export type DocumentedErrorStatus =
@@ -50,7 +51,7 @@ export const DEFAULT_ERROR_RESPONSES: Record<
   },
   [HttpStatus.TOO_MANY_REQUESTS]: {
     description: 'Demasiadas solicitudes.',
-    message: 'ThrottlerException: muchas solicitudes en un corto período de tiempo, vuelve a intentarlo más tarde.',
+    message: TOO_MANY_REQUESTS_MESSAGE,
   },
   [HttpStatus.SERVICE_UNAVAILABLE]: {
     description: 'El servicio no respondió o no está disponible.',

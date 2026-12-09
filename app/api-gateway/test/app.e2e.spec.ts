@@ -7,6 +7,7 @@ import { AUTH_PATTERNS, QUEUES, Role } from '@visto/contracts';
 import request from 'supertest';
 import { RpcClient } from '../src/rpc/rpc-client.service.js';
 import { setupApp } from '../src/app.setup.js';
+import { TOO_MANY_REQUESTS_MESSAGE } from '../src/common/throttler.constants.js';
 
 const JWT_SECRET = 'local-dev-access-secret-change-me-0123456789';
 
@@ -198,7 +199,15 @@ describe('api-gateway', () => {
       for (let attempt = 0; attempt < 10; attempt += 1) {
         await request(app.getHttpServer()).post('/auth/login').send(body).expect(200);
       }
-      await request(app.getHttpServer()).post('/auth/login').send(body).expect(429);
+      const response = await request(app.getHttpServer())
+        .post('/auth/login')
+        .send(body)
+        .expect(429);
+      expect(response.body).toEqual({
+        statusCode: 429,
+        message: TOO_MANY_REQUESTS_MESSAGE,
+        error: 'Too Many Requests',
+      });
     });
   });
 });
