@@ -1,0 +1,9 @@
+{
+  "extends": "@visto/config/tsconfig.lib.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    "types": ["jest"]
+  },
+  "include": ["src"]
+}

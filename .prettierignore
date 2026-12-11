@@ -1,0 +1,9 @@
+dist
+coverage
+generated
+.turbo
+.yarn
+yarn.lock
+.next
+node_modules
+*.md

@@ -1,0 +1,7 @@
+services:
+  payment-service:
+    environment:
+      STRIPE_API_BASE_URL: http://fake-stripe:12111
+    depends_on:
+      fake-stripe:
+        condition: service_healthy

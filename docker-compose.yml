@@ -1,0 +1,185 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-visto}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-visto}
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:4-management-alpine
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_DEFAULT_USER:-visto}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_DEFAULT_PASS:-visto}
+    ports:
+      - '5672:5672'
+      - '15672:15672'
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 10s
+      timeout: 10s
+      retries: 10
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: services/auth-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3101
+      DATABASE_URL: postgresql://${POSTGRES_USER:-visto}:${POSTGRES_PASSWORD:-visto}@postgres:5432/auth_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-visto}:${RABBITMQ_DEFAULT_PASS:-visto}@rabbitmq:5672
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-dev-access-secret-change-me-0123456789}
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  catalog-service:
+    build:
+      context: .
+      dockerfile: services/catalog-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3102
+      DATABASE_URL: postgresql://${POSTGRES_USER:-visto}:${POSTGRES_PASSWORD:-visto}@postgres:5432/catalog_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-visto}:${RABBITMQ_DEFAULT_PASS:-visto}@rabbitmq:5672
+      LOW_STOCK_THRESHOLD: 10
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  cart-service:
+    build:
+      context: .
+      dockerfile: services/cart-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3103
+      DATABASE_URL: postgresql://${POSTGRES_USER:-visto}:${POSTGRES_PASSWORD:-visto}@postgres:5432/cart_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-visto}:${RABBITMQ_DEFAULT_PASS:-visto}@rabbitmq:5672
+      RPC_TIMEOUT_MS: 3000
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+
+  order-service:
+    build:
+      context: .
+      dockerfile: services/order-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3104
+      DATABASE_URL: postgresql://${POSTGRES_USER:-visto}:${POSTGRES_PASSWORD:-visto}@postgres:5432/order_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-visto}:${RABBITMQ_DEFAULT_PASS:-visto}@rabbitmq:5672
+      RPC_TIMEOUT_MS: 3000
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      cart-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: services/payment-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3105
+      DATABASE_URL: postgresql://${POSTGRES_USER:-visto}:${POSTGRES_PASSWORD:-visto}@postgres:5432/payment_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-visto}:${RABBITMQ_DEFAULT_PASS:-visto}@rabbitmq:5672
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-sk_test_local_placeholder}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_local_placeholder}
+      CHECKOUT_SUCCESS_URL: http://localhost:3001/orders/{ORDER_ID}?checkout=success
+      CHECKOUT_CANCEL_URL: http://localhost:3001/orders/{ORDER_ID}?checkout=cancelled
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  fake-stripe:
+    profiles: ['e2e']
+    image: node:24-alpine
+    restart: unless-stopped
+    command: ['node', '/app/server.mjs']
+    environment:
+      PORT: 12111
+    ports:
+      - '12111:12111'
+    volumes:
+      - ./tests/e2e/fake-stripe/server.mjs:/app/server.mjs:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:12111/health']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: app/api-gateway/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      CORS_ORIGINS: http://localhost:3001
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-visto}:${RABBITMQ_DEFAULT_PASS:-visto}@rabbitmq:5672
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-local-dev-access-secret-change-me-0123456789}
+      RPC_TIMEOUT_MS: 5000
+      LOG_LEVEL: info
+    ports:
+      - '3000:3000'
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+      cart-service:
+        condition: service_healthy
+      order-service:
+        condition: service_healthy
+      payment-service:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  rabbitmq-data:

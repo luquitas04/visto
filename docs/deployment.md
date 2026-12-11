@@ -1,36 +1,16 @@
-# Arquitectura
+# Deployment
 
-## Vista general
-- **Web** (Vercel) y **mobile** consumen solo el **API Gateway** por HTTPS.
-- El gateway se comunica con los servicios por **RabbitMQ** (`@nestjs/microservices`, `Transport.RMQ`): request-response para consultas y comandos, eventos para lo asíncrono.
-- **Cada servicio es dueño de sus datos:** una base Postgres por servicio, con Prisma. Ningún servicio lee la base de otro; si necesita datos ajenos, los pide por mensaje.
-- **Servicios sin estado** (auth con JWT): cualquier servicio puede tener más réplicas sin cambiar código.
+| Pieza | Dónde | Cómo |
+| --- | --- | --- |
+| Web (Next.js) | Vercel | Integración nativa con el repo |
+| API Gateway + 5 servicios | Railway (un servicio de Railway por cada uno) | Desde GitLab CI con la CLI de Railway (`railway up --service <nombre>`) |
+| Postgres | Railway (una instancia con las 5 bases) | Bases creadas una vez con un script |
+| RabbitMQ | Railway, desde la imagen oficial `rabbitmq:management` | Volumen persistente para los datos |
+| Mobile | EAS Build | APK generado a mano en cada release |
 
-## Capacidad objetivo: hasta 100 usuarios simultáneos
-
-Es una carga baja. La regla es **no sobredimensionar**: diseñar para 100 usuarios con margen razonable, dejando el camino abierto para crecer.
-
-| Supuesto | Valor |
-| --- | --- |
-| Usuarios simultáneos máximos | 100 |
-| Pico estimado | ~50 requests/s al gateway |
-| Latencia objetivo (p95) | < 300 ms en lecturas, < 800 ms en crear pedido (sin contar Stripe) |
-| Tasa de error objetivo | < 1 % bajo carga |
-
-Decisiones que se desprenden de esto:
-- **Una instancia por servicio**, sin autoescalado. Si hiciera falta crecer, primero se agranda la instancia y después se agregan réplicas.
-- **Un solo servidor Postgres con una base por servicio** (`auth_db`, `catalog_db`, …): mantiene la separación de datos sin pagar 5 servidores.
-- **Pool de conexiones acotado:** `connection_limit=5` por servicio en la URL de Prisma, para no superar el máximo de conexiones de Postgres.
-- **RabbitMQ en un solo nodo**, con `prefetchCount: 10` por consumidor y colas durables.
-- **Caché:** el catálogo se cachea en Next (caché de datos + `revalidateTag`) y el gateway manda headers `Cache-Control` en lecturas públicas. **No se agrega Redis** hasta que una medición lo justifique.
-- **Rate limiting** en el gateway: 100 requests por minuto por IP en rutas públicas y 10 por minuto en `/auth/login`.
-- **Índices** en todos los campos que se filtran u ordenan (`slug`, `shape`, `material`, `basePrice`, `userId`, `status`).
-- **Paginación obligatoria** en listados: `pageSize` por defecto 20, máximo 50.
-- **Prohibido para esta escala:** Kubernetes, Kafka, service mesh, clusters de Redis y bases separadas por servidor. Si parece que hace falta alguno, frená y consultá.
-
-## Resiliencia
-- Handlers de eventos **idempotentes** (se guarda el id de cada evento procesado) y con **ack manual**.
-- Timeout de 5 s en llamadas RPC desde el gateway. Si un servicio no responde, se devuelve `503` con un mensaje claro.
-- Los pedidos en `PENDING_PAYMENT` por más de 30 minutos se cancelan y liberan el stock.
-- `correlationId` en cada request y mensaje, presente en todos los logs.
-- Health checks (`/health`) en el gateway y en cada servicio (base de datos + RabbitMQ).
+- **Entornos:** `local` (Docker Compose) y `production`. Las previews de Vercel apuntan al backend de producción con datos de prueba.
+- **Red:** solo el gateway tiene dominio público. Los servicios, Postgres y RabbitMQ se comunican por la red privada de Railway.
+- **Migraciones:** cada servicio corre `prisma migrate deploy` como comando previo al arranque. Si la migración falla, no se despliega.
+- **Tamaño inicial:** el mínimo que ofrezca Railway por servicio. Se revisan uso de CPU, memoria y costo después de la primera prueba de carga.
+- **Rollback:** redeploy del deploy anterior desde Railway. Las migraciones tienen que ser compatibles hacia atrás (agregar antes de borrar) para que el rollback no rompa la base.
+- **Monitoreo:** logs y métricas de Railway, y `/health` de cada servicio. Si un health check falla, Railway reinicia el servicio.

@@ -4,3 +4,21 @@
 .env.local
 .env.development
 .env.production
+
+node_modules
+dist
+coverage
+.turbo
+*.tsbuildinfo
+**/src/generated/
+
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+.yarn/install-state.gz
+
+# k6 results
+tests/load/results/

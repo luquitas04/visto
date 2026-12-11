@@ -1,0 +1,78 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  CANCELLED
+  SHIPPED
+
+  @@map("order_status")
+}
+
+enum OrderCancelReason {
+  PAYMENT_FAILED
+  EXPIRED
+  ADMIN
+  REPLACED
+
+  @@map("order_cancel_reason")
+}
+
+model Order {
+  id                   String             @id @default(uuid()) @db.Uuid
+  userId               String             @map("user_id") @db.Uuid
+  status               OrderStatus        @default(PENDING_PAYMENT)
+  total                Int
+  itemCount            Int                @map("item_count")
+  checkoutSessionId    String?            @unique @map("checkout_session_id")
+  expiresAt            DateTime           @map("expires_at")
+  paidAt               DateTime?          @map("paid_at")
+  cancelledAt          DateTime?          @map("cancelled_at")
+  cancelReason         OrderCancelReason? @map("cancel_reason")
+  shippedAt            DateTime?          @map("shipped_at")
+  sideEffectsSettledAt DateTime?          @map("side_effects_settled_at")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  items                OrderItem[]
+
+  @@index([userId, createdAt])
+  @@index([status, expiresAt])
+  @@index([status, createdAt])
+  @@index([status, sideEffectsSettledAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  orderId     String  @map("order_id") @db.Uuid
+  variantId   String  @map("variant_id") @db.Uuid
+  productId   String  @map("product_id") @db.Uuid
+  productSlug String  @map("product_slug")
+  productName String  @map("product_name")
+  colorName   String  @map("color_name")
+  sku         String
+  imageUrl    String? @map("image_url")
+  unitPrice   Int     @map("unit_price")
+  quantity    Int
+  lineTotal   Int     @map("line_total")
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model ProcessedEvent {
+  eventId     String   @id @map("event_id")
+  eventName   String   @map("event_name")
+  processedAt DateTime @default(now()) @map("processed_at")
+
+  @@map("processed_events")
+}

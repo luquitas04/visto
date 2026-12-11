@@ -1,0 +1,12 @@
+{
+  "name": "@visto/config",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./tsconfig.base.json": "./tsconfig.base.json",
+    "./tsconfig.nest.json": "./tsconfig.nest.json",
+    "./tsconfig.lib.json": "./tsconfig.lib.json",
+    "./eslint": "./eslint.config.mjs",
+    "./prettier": "./prettier.json"
+  }
+}

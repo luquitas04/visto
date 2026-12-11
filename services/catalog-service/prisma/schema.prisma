@@ -1,0 +1,140 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum FrameShape {
+  ROUND
+  SQUARE
+  RECTANGLE
+  AVIATOR
+  CAT_EYE
+  OVAL
+
+  @@map("frame_shape")
+}
+
+enum FrameMaterial {
+  ACETATE
+  METAL
+  TITANIUM
+
+  @@map("frame_material")
+}
+
+enum FrameSize {
+  S
+  M
+  L
+
+  @@map("frame_size")
+}
+
+enum ReservationStatus {
+  RESERVED
+  RELEASED
+  CONFIRMED
+
+  @@map("reservation_status")
+}
+
+model Product {
+  id           String              @id @default(uuid()) @db.Uuid
+  slug         String              @unique
+  name         String
+  description  String              @db.Text
+  shape        FrameShape
+  material     FrameMaterial
+  frameSize    FrameSize           @map("frame_size")
+  lensWidth    Int                 @map("lens_width")
+  bridgeWidth  Int                 @map("bridge_width")
+  templeLength Int                 @map("temple_length")
+  frameWidth   Int                 @map("frame_width")
+  basePrice    Int                 @map("base_price")
+  isActive     Boolean             @default(true) @map("is_active")
+  model3dUrl   String?             @map("model_3d_url")
+  createdAt    DateTime            @default(now()) @map("created_at")
+  updatedAt    DateTime            @updatedAt @map("updated_at")
+  variants     ProductVariant[]
+  collections  CollectionProduct[]
+
+  @@index([shape])
+  @@index([material])
+  @@index([frameSize])
+  @@index([basePrice])
+  @@index([isActive, createdAt])
+  @@map("products")
+}
+
+model ProductVariant {
+  id                  String                 @id @default(uuid()) @db.Uuid
+  productId           String                 @map("product_id") @db.Uuid
+  colorName           String                 @map("color_name")
+  colorHex            String                 @map("color_hex")
+  sku                 String                 @unique
+  stock               Int
+  images              String[]
+  isActive            Boolean                @default(true) @map("is_active")
+  isLowStockAlertSent Boolean                @default(false) @map("is_low_stock_alert_sent")
+  createdAt           DateTime               @default(now()) @map("created_at")
+  updatedAt           DateTime               @updatedAt @map("updated_at")
+  product             Product                @relation(fields: [productId], references: [id], onDelete: Restrict)
+  reservationItems    StockReservationItem[]
+
+  @@index([productId])
+  @@index([productId, isActive])
+  @@map("product_variants")
+}
+
+model Collection {
+  id          String              @id @default(uuid()) @db.Uuid
+  slug        String              @unique
+  name        String
+  description String?             @db.Text
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+  products    CollectionProduct[]
+
+  @@map("collections")
+}
+
+model CollectionProduct {
+  collectionId String     @map("collection_id") @db.Uuid
+  productId    String     @map("product_id") @db.Uuid
+  position     Int
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@id([collectionId, productId])
+  @@index([collectionId, position])
+  @@map("collection_products")
+}
+
+model StockReservation {
+  id        String                 @id @default(uuid()) @db.Uuid
+  orderId   String                 @unique @map("order_id") @db.Uuid
+  status    ReservationStatus
+  createdAt DateTime               @default(now()) @map("created_at")
+  updatedAt DateTime               @updatedAt @map("updated_at")
+  items     StockReservationItem[]
+
+  @@map("stock_reservations")
+}
+
+model StockReservationItem {
+  id            String           @id @default(uuid()) @db.Uuid
+  reservationId String           @map("reservation_id") @db.Uuid
+  variantId     String           @map("variant_id") @db.Uuid
+  quantity      Int
+  reservation   StockReservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  variant       ProductVariant   @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([reservationId])
+  @@index([variantId])
+  @@map("stock_reservation_items")
+}

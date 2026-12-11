@@ -1,16 +1,15 @@
-# Deployment
+# CI/CD (GitLab CI)
 
-| Pieza | Dónde | Cómo |
+Pipeline en `.gitlab-ci.yml`, con caché de `node_modules` y de Turborepo. Para ahorrar minutos, cada job corre solo sobre los paquetes afectados (`turbo run <tarea> --affected`).
+
+| Etapa | Jobs | Corre en |
 | --- | --- | --- |
-| Web (Next.js) | Vercel | Integración nativa con el repo |
-| API Gateway + 5 servicios | Railway (un servicio de Railway por cada uno) | Desde GitLab CI con la CLI de Railway (`railway up --service <nombre>`) |
-| Postgres | Railway (una instancia con las 5 bases) | Bases creadas una vez con un script |
-| RabbitMQ | Railway, desde la imagen oficial `rabbitmq:management` | Volumen persistente para los datos |
-| Mobile | EAS Build | APK generado a mano en cada release |
+| `install` | `yarn install --immutable` | Merge Requests y `main` |
+| `quality` | lint, typecheck, tests unitarios | Merge Requests y `main` |
+| `integration` | tests de integración y E2E (con servicios Postgres y RabbitMQ del pipeline) | Merge Requests y `main` |
+| `build` | build de cada app y servicio afectado, y de sus imágenes Docker | `main` |
+| `deploy` | deploy a Railway de los servicios afectados | `main`, después de `build` |
 
-- **Entornos:** `local` (Docker Compose) y `production`. Las previews de Vercel apuntan al backend de producción con datos de prueba.
-- **Red:** solo el gateway tiene dominio público. Los servicios, Postgres y RabbitMQ se comunican por la red privada de Railway.
-- **Migraciones:** cada servicio corre `prisma migrate deploy` como comando previo al arranque. Si la migración falla, no se despliega.
-- **Tamaño inicial:** el mínimo que ofrezca Railway por servicio. Se revisan uso de CPU, memoria y costo después de la primera prueba de carga.
-- **Rollback:** redeploy del deploy anterior desde Railway. Las migraciones tienen que ser compatibles hacia atrás (agregar antes de borrar) para que el rollback no rompa la base.
-- **Monitoreo:** logs y métricas de Railway, y `/health` de cada servicio. Si un health check falla, Railway reinicia el servicio.
+- Un Merge Request no se puede mergear si falla `quality` o `integration`.
+- La web la despliega Vercel automáticamente (preview por Merge Request, producción al mergear a `main`).
+- Variables sensibles (`RAILWAY_TOKEN`, claves de Stripe de prueba) en **CI/CD Variables** de GitLab, marcadas como *masked* y *protected*.
