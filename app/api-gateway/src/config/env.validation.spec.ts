@@ -54,4 +54,26 @@ describe('validate RPC_TIMEOUT_MS', () => {
   it('rejects values below 100', () => {
     expect(() => validate({ ...baseConfig, RPC_TIMEOUT_MS: '50' })).toThrow(/RPC_TIMEOUT_MS/);
   });
+
+  it('defaults the throttle limits to 100 and 10', () => {
+    const result = validate(validConfig);
+    expect(result.THROTTLE_LIMIT).toBe(100);
+    expect(result.LOGIN_THROTTLE_LIMIT).toBe(10);
+  });
+
+  it('converts the throttle limits to numbers', () => {
+    const result = validate({ ...validConfig, THROTTLE_LIMIT: '5000', LOGIN_THROTTLE_LIMIT: '300' });
+    expect(result.THROTTLE_LIMIT).toBe(5000);
+    expect(result.LOGIN_THROTTLE_LIMIT).toBe(300);
+  });
+
+  it.each(['0', '-1', '1.5', 'abc'])('rejects THROTTLE_LIMIT=%s', (value) => {
+    expect(() => validate({ ...validConfig, THROTTLE_LIMIT: value })).toThrow(/THROTTLE_LIMIT/);
+  });
+
+  it.each(['0', '-1', '1.5', 'abc'])('rejects LOGIN_THROTTLE_LIMIT=%s', (value) => {
+    expect(() => validate({ ...validConfig, LOGIN_THROTTLE_LIMIT: value })).toThrow(
+      /LOGIN_THROTTLE_LIMIT/,
+    );
+  });
 });

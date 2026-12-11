@@ -9,7 +9,13 @@ import { assignCorrelationId } from './common/correlation-id.js';
 import { CorrelationIdMiddleware } from './common/correlation-id.middleware.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { RolesGuard } from './common/guards/roles.guard.js';
-import { TOO_MANY_REQUESTS_MESSAGE } from './common/throttler.constants.js';
+import { isLoginThrottled } from './common/login-throttled.decorator.js';
+import {
+  DEFAULT_THROTTLER_NAME,
+  LOGIN_THROTTLER_NAME,
+  THROTTLE_TTL_MS,
+  TOO_MANY_REQUESTS_MESSAGE,
+} from './common/throttler.constants.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { type EnvironmentVariables, NodeEnv, validate } from './config/env.validation.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -42,9 +48,25 @@ import { WishlistModule } from './wishlist/wishlist.module.js';
         },
       }),
     }),
-    ThrottlerModule.forRoot({
-      throttlers: [{ ttl: 60_000, limit: 100 }],
-      errorMessage: TOO_MANY_REQUESTS_MESSAGE,
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<EnvironmentVariables, true>) => ({
+        throttlers: [
+          {
+            name: DEFAULT_THROTTLER_NAME,
+            ttl: THROTTLE_TTL_MS,
+            limit: config.get('THROTTLE_LIMIT', { infer: true }),
+            skipIf: isLoginThrottled,
+          },
+          {
+            name: LOGIN_THROTTLER_NAME,
+            ttl: THROTTLE_TTL_MS,
+            limit: config.get('LOGIN_THROTTLE_LIMIT', { infer: true }),
+            skipIf: (context) => !isLoginThrottled(context),
+          },
+        ],
+        errorMessage: TOO_MANY_REQUESTS_MESSAGE,
+      }),
     }),
     JwtModule.register({ global: true }),
     RpcModule,

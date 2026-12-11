@@ -44,6 +44,14 @@ export class EnvironmentVariables {
   @Min(100)
   RPC_TIMEOUT_MS: number = 5000;
 
+  @IsInt()
+  @Min(1)
+  THROTTLE_LIMIT: number = 100;
+
+  @IsInt()
+  @Min(1)
+  LOGIN_THROTTLE_LIMIT: number = 10;
+
   @IsIn(LOG_LEVELS)
   LOG_LEVEL: string = 'info';
 }

@@ -14,6 +14,8 @@ Ver `.env.example`. La app falla al arrancar si falta una requerida.
 | `RABBITMQ_URL` | si        | -             | URL de RabbitMQ (ej. `amqp://visto:visto@localhost:5672`) |
 | `LOG_LEVEL`    | no        | `info`        | Nivel de pino                                            |
 | `RPC_TIMEOUT_MS` | no | `5000` | Timeout de las llamadas RPC a los servicios (minimo 100) |
+| `THROTTLE_LIMIT` | no | `100` | Requests por minuto por IP en todas las rutas salvo login (entero >= 1) |
+| `LOGIN_THROTTLE_LIMIT` | no | `10` | Intentos de `POST /auth/login` por minuto por IP (entero >= 1) |
 | `JWT_ACCESS_SECRET` | si | - | Secreto HS256 del access token (minimo 32 caracteres); debe ser el mismo que usa auth-service |
 
 ## Scripts
@@ -30,7 +32,7 @@ Ver `.env.example`. La app falla al arrancar si falta una requerida.
 | Ruta                     | Acceso        | Respuesta                                   |
 | ------------------------ | ------------- | ------------------------------------------- |
 | `POST /auth/register`    | publico       | 201 `AuthResult`                            |
-| `POST /auth/login`       | publico       | 200 `AuthResult` (rate limit 10/min por IP) |
+| `POST /auth/login`       | publico       | 200 `AuthResult` (rate limit `LOGIN_THROTTLE_LIMIT`, 10/min por defecto) |
 | `POST /auth/refresh`     | publico       | 200 `AuthResult`                            |
 | `POST /auth/logout`      | autenticado   | 204 sin cuerpo (body `{ refreshToken }`)    |
 | `GET /users/me`          | autenticado   | 200 `UserProfile`                           |
@@ -106,7 +108,7 @@ Llaman a order-service (`QUEUES.ORDER`, `ORDER_PATTERNS`) y payment-service (`QU
 
 ## Notas
 
-- Rate limit global: 100 requests por minuto por IP.
+- Rate limit global: `THROTTLE_LIMIT` requests por minuto por IP (100 por defecto); login tiene su propio contador (`LOGIN_THROTTLE_LIMIT`).
 - Cada request lleva `x-correlation-id` (se reutiliza el entrante o se genera uno) y aparece en los logs.
 - NestJS 12 es ESM: el paquete usa `"type": "module"`, imports relativos con extension `.js` y Jest corre con `--experimental-vm-modules`.
 

@@ -7,7 +7,6 @@ import {
   ApiCreatedResponse,
   ApiTags,
 } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
 import {
   AUTH_PATTERNS,
   type AuthResult,
@@ -19,6 +18,7 @@ import {
   type RegisterPayload,
 } from '@visto/contracts';
 import { Public } from '../common/decorators/public.decorator.js';
+import { LoginThrottled } from '../common/login-throttled.decorator.js';
 import { RequestMeta } from '../common/request-meta.decorator.js';
 import { ApiErrorResponses } from '../common/swagger/api-error-responses.decorator.js';
 import { RpcClient } from '../rpc/rpc-client.service.js';
@@ -27,8 +27,6 @@ import { LoginDto } from './dto/login.dto.js';
 import { LogoutDto } from './dto/logout.dto.js';
 import { RefreshDto } from './dto/refresh.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
-
-export const LOGIN_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
 
 @ApiTags('auth')
 @Controller('auth')
@@ -59,7 +57,7 @@ export class AuthController {
   }
 
   @Public()
-  @Throttle(LOGIN_THROTTLE)
+  @LoginThrottled()
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @ApiBody({ type: LoginDto })
