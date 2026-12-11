@@ -3167,6 +3167,24 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@visto/e2e@workspace:tests/e2e":
+  version: 0.0.0-use.local
+  resolution: "@visto/e2e@workspace:tests/e2e"
+  dependencies:
+    "@types/jest": "npm:^30.0.0"
+    "@types/node": "npm:^24.0.0"
+    "@types/supertest": "npm:^7.2.1"
+    "@visto/config": "workspace:*"
+    "@visto/contracts": "workspace:*"
+    eslint: "npm:^10.16.0"
+    jest: "npm:^30.0.0"
+    stripe: "npm:^23.3.0"
+    supertest: "npm:^7.3.2"
+    ts-jest: "npm:^29.4.0"
+    typescript: "npm:~6.0.3"
+  languageName: unknown
+  linkType: soft
+
 "@visto/nest-common@workspace:*, @visto/nest-common@workspace:packages/nest-common":
   version: 0.0.0-use.local
   resolution: "@visto/nest-common@workspace:packages/nest-common"

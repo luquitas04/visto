@@ -1,0 +1,25 @@
+{
+  "name": "@visto/e2e",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "test:e2e": "jest --runInBand",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@visto/contracts": "workspace:*",
+    "stripe": "^23.3.0"
+  },
+  "devDependencies": {
+    "@types/jest": "^30.0.0",
+    "@types/node": "^24.0.0",
+    "@types/supertest": "^7.2.1",
+    "@visto/config": "workspace:*",
+    "eslint": "^10.16.0",
+    "jest": "^30.0.0",
+    "supertest": "^7.3.2",
+    "ts-jest": "^29.4.0",
+    "typescript": "~6.0.3"
+  }
+}

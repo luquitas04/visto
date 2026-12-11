@@ -8,7 +8,8 @@
   "workspaces": [
     "app/*",
     "services/*",
-    "packages/*"
+    "packages/*",
+    "tests/e2e"
   ],
   "scripts": {
     "dev": "turbo run dev",
@@ -18,7 +19,8 @@
     "test": "turbo run test",
     "test:integration": "turbo run test:integration",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:e2e": "turbo run test:e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

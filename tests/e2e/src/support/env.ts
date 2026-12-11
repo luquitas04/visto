@@ -1,0 +1,14 @@
+export const API_URL = process.env.API_URL ?? 'http://localhost:3000';
+export const FAKE_STRIPE_URL = process.env.FAKE_STRIPE_URL ?? 'http://localhost:12111';
+export const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET ?? 'whsec_local_placeholder';
+export const ADMIN_EMAIL = process.env.ADMIN_EMAIL ?? 'admin@visto.local';
+export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'change-me-admin-123';
+export const PRODUCT_SLUG = process.env.E2E_PRODUCT_SLUG ?? 'tinta';
+export const CUSTOMER_PASSWORD = 'e2e-password-123';
+export const ORDER_QUANTITY = 2;
+export const POLL_INTERVAL_MS = 500;
+export const POLL_TIMEOUT_MS = 10_000;
+export const EXPIRATION_TIMEOUT_MS = 100_000;
+export const MIN_STOCK = ORDER_QUANTITY * 10;
+export const RESTOCK_LEVEL = 100;
+export const EXPIRATION_POLL_INTERVAL_MS = 2000;

@@ -16,7 +16,10 @@ function readBody(req) {
 
 function sendJson(res, status, body) {
   const payload = JSON.stringify(body);
-  res.writeHead(status, { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) });
+  res.writeHead(status, {
+    'content-type': 'application/json',
+    'content-length': Buffer.byteLength(payload),
+  });
   res.end(payload);
 }
 
@@ -83,7 +86,11 @@ async function route(req, res) {
     }
     if (req.method === 'POST' && parts[4] === 'expire' && parts.length === 5) {
       if (session.status !== 'open') {
-        return sendError(res, 400, `Only Checkout Sessions with a status of open can be expired. This session is ${session.status}.`);
+        return sendError(
+          res,
+          400,
+          `Only Checkout Sessions with a status of open can be expired. This session is ${session.status}.`,
+        );
       }
       session.status = 'expired';
       return sendJson(res, 200, toResponse(session));
