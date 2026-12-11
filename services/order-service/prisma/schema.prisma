@@ -26,24 +26,26 @@ enum OrderCancelReason {
 }
 
 model Order {
-  id                String             @id @default(uuid()) @db.Uuid
-  userId            String             @map("user_id") @db.Uuid
-  status            OrderStatus        @default(PENDING_PAYMENT)
-  total             Int
-  itemCount         Int                @map("item_count")
-  checkoutSessionId String?            @unique @map("checkout_session_id")
-  expiresAt         DateTime           @map("expires_at")
-  paidAt            DateTime?          @map("paid_at")
-  cancelledAt       DateTime?          @map("cancelled_at")
-  cancelReason      OrderCancelReason? @map("cancel_reason")
-  shippedAt         DateTime?          @map("shipped_at")
-  createdAt         DateTime           @default(now()) @map("created_at")
-  updatedAt         DateTime           @updatedAt @map("updated_at")
-  items             OrderItem[]
+  id                   String             @id @default(uuid()) @db.Uuid
+  userId               String             @map("user_id") @db.Uuid
+  status               OrderStatus        @default(PENDING_PAYMENT)
+  total                Int
+  itemCount            Int                @map("item_count")
+  checkoutSessionId    String?            @unique @map("checkout_session_id")
+  expiresAt            DateTime           @map("expires_at")
+  paidAt               DateTime?          @map("paid_at")
+  cancelledAt          DateTime?          @map("cancelled_at")
+  cancelReason         OrderCancelReason? @map("cancel_reason")
+  shippedAt            DateTime?          @map("shipped_at")
+  sideEffectsSettledAt DateTime?          @map("side_effects_settled_at")
+  createdAt            DateTime           @default(now()) @map("created_at")
+  updatedAt            DateTime           @updatedAt @map("updated_at")
+  items                OrderItem[]
 
   @@index([userId, createdAt])
   @@index([status, expiresAt])
   @@index([status, createdAt])
+  @@index([status, sideEffectsSettledAt])
   @@map("orders")
 }
 

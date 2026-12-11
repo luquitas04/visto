@@ -38,9 +38,15 @@ Prisma 7 con `@prisma/adapter-pg` (pool de 5 conexiones). Ids uuid, columnas en 
 
 | Tabla | Descripcion | Claves e indices |
 | --- | --- | --- |
-| `orders` | Orden: `status` (`PENDING_PAYMENT`, `PAID`, `CANCELLED`, `SHIPPED`), `total`, `item_count`, `checkout_session_id`, `expires_at`, `paid_at`, `cancelled_at`, `cancel_reason` (`PAYMENT_FAILED`, `EXPIRED`, `ADMIN`), `shipped_at` | unico `checkout_session_id`; indices `(user_id, created_at)`, `(status, expires_at)`, `(status, created_at)` |
+| `orders` | Orden: `status` (`PENDING_PAYMENT`, `PAID`, `CANCELLED`, `SHIPPED`), `total`, `item_count`, `checkout_session_id`, `expires_at`, `paid_at`, `cancelled_at`, `cancel_reason` (`PAYMENT_FAILED`, `EXPIRED`, `ADMIN`), `shipped_at`, `side_effects_settled_at` | unico `checkout_session_id`; indices `(user_id, created_at)`, `(status, expires_at)`, `(status, created_at)`, `(status, side_effects_settled_at)` |
 | `order_items` | Lineas con snapshot del producto (slug, nombre, color, sku, imagen, `unit_price`, `quantity`, `line_total`) | FK `order_id` con borrado en cascada; indice `order_id` |
 | `processed_events` | Eventos ya procesados (idempotencia): `event_id`, `event_name`, `processed_at` | PK `event_id` |
+
+## Liquidacion de efectos secundarios
+
+Toda transicion de estado pasa por `OrderLifecycleService`. Despues de pasar a `PAID` se confirma el stock en catalog y se vacia el carrito; despues de `CANCELLED` se libera el stock. Si el efecto obligatorio (confirmar o liberar stock) termina bien, se setea `side_effects_settled_at`; si falla, se loguea el error, se propaga y la columna queda en `null`. Vaciar el carrito es best effort: si falla solo se loguea un warn y no se reintenta (para no borrar items que el cliente agregue despues de pagar). `markShipped` solo transiciona.
+
+`settle(orderId)` reintenta el efecto obligatorio segun el estado actual (`PAID`/`SHIPPED` confirma, `CANCELLED` libera; es idempotente por `orderId` en catalog) y setea la columna. Un 409 o 404 de catalog se loguea como error y la orden se marca liquidada para no reintentar para siempre; un 503 se propaga y queda pendiente. Un `markPaid`/`cancel` duplicado sobre una orden sin liquidar tambien llama a `settle`. `findUnsettledOrderIds(olderThan, limit)` lista las ordenes pendientes de liquidar (para el job de reconciliacion).
 
 ## Tests de integracion
 
