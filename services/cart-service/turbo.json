@@ -1,0 +1,15 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "prisma:generate": {
+      "inputs": ["prisma/schema.prisma", "prisma.config.ts"],
+      "outputs": ["src/generated/**"]
+    },
+    "build": { "dependsOn": ["^build", "prisma:generate"] },
+    "lint": { "dependsOn": ["^build", "prisma:generate"] },
+    "typecheck": { "dependsOn": ["^build", "prisma:generate"] },
+    "test": { "dependsOn": ["^build", "prisma:generate"] },
+    "test:integration": { "dependsOn": ["^build", "prisma:generate"] }
+  }
+}

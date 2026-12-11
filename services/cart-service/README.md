@@ -1,0 +1,54 @@
+# cart-service
+
+Microservicio de carrito y wishlist de Visto (NestJS, hibrido). Consume la cola `cart_queue` de RabbitMQ y expone solo `GET /health` por HTTP (uso interno, no es publico). Esta version contiene solo el esqueleto, el esquema de base de datos y la migracion inicial; los modulos de carrito y wishlist llegan en las proximas tareas.
+
+## Variables de entorno
+
+Ver `.env.example`. La app falla al arrancar si falta una requerida.
+
+| Variable         | Requerida | Default       | Descripcion                                                                |
+| ---------------- | --------- | ------------- | -------------------------------------------------------------------------- |
+| `NODE_ENV`       | no        | `development` | `development`, `test` o `production`                                       |
+| `PORT`           | no        | `3103`        | Puerto HTTP (solo `/health`)                                               |
+| `RABBITMQ_URL`   | si        | -             | URL de RabbitMQ (ej. `amqp://visto:visto@localhost:5672`)                  |
+| `DATABASE_URL`   | si        | -             | Postgres `cart_db` (ej. `postgresql://visto:visto@localhost:5432/cart_db`) |
+| `RPC_TIMEOUT_MS` | no        | `5000`        | Entero mayor o igual a 1. Timeout de las llamadas RPC a catalog-service    |
+| `LOG_LEVEL`      | no        | `info`        | Nivel de pino                                                              |
+
+## Como correrlo
+
+```
+docker compose up -d --wait postgres rabbitmq
+cp .env.example .env
+yarn workspace cart-service prisma:migrate
+yarn turbo dev --filter=cart-service
+```
+
+## Scripts
+
+- `yarn workspace cart-service dev`: genera el cliente Prisma y arranca con watch.
+- `yarn workspace cart-service build` / `start`: compila y ejecuta `dist/main.js`.
+- `yarn workspace cart-service lint` / `typecheck` / `test`.
+- `yarn workspace cart-service test:integration`: Testcontainers con `postgres:17-alpine` (requiere Docker). Aplica las migraciones y verifica los unicos de ambas tablas.
+- `yarn workspace cart-service prisma:generate`: genera el cliente en `src/generated/prisma` (ignorado por git).
+- `yarn workspace cart-service prisma:migrate`: `prisma migrate dev`.
+- `yarn workspace cart-service prisma:deploy`: `prisma migrate deploy`.
+
+Con Turborepo el cliente Prisma se genera antes automaticamente (tarea `prisma:generate`).
+
+## Modelo de datos
+
+Prisma 7 con `@prisma/adapter-pg` (pool de 5 conexiones). Ids uuid, columnas en snake_case. No hay claves foraneas: `user_id`, `variant_id` y `product_id` referencian datos de otros servicios.
+
+| Tabla | Descripcion | Claves y restricciones |
+| --- | --- | --- |
+| `cart_items` | Items del carrito: `user_id`, `variant_id`, `quantity`, `created_at`, `updated_at` | unico `(user_id, variant_id)` |
+| `wishlist_items` | Productos favoritos: `user_id`, `product_id`, `created_at` | unico `(user_id, product_id)` |
+
+## Endpoints
+
+- `GET /health`: 200 si la base de datos y RabbitMQ (`cart_queue`) responden, 503 si no.
+
+## Patrones RPC (cola `cart_queue`)
+
+Los patrones `CART_PATTERNS` de `@visto/contracts` se implementan en las proximas tareas.

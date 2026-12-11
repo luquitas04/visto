@@ -69,6 +69,26 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  cart-service:
+    build:
+      context: .
+      dockerfile: services/cart-service/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3103
+      DATABASE_URL: postgresql://${POSTGRES_USER:-visto}:${POSTGRES_PASSWORD:-visto}@postgres:5432/cart_db
+      RABBITMQ_URL: amqp://${RABBITMQ_DEFAULT_USER:-visto}:${RABBITMQ_DEFAULT_PASS:-visto}@rabbitmq:5672
+      RPC_TIMEOUT_MS: 5000
+      LOG_LEVEL: info
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      catalog-service:
+        condition: service_healthy
+
   api-gateway:
     build:
       context: .
@@ -90,6 +110,8 @@ services:
       auth-service:
         condition: service_healthy
       catalog-service:
+        condition: service_healthy
+      cart-service:
         condition: service_healthy
 
 volumes:
