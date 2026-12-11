@@ -55,7 +55,31 @@ Prisma 7 con `@prisma/adapter-pg` (pool de 5 conexiones). Ids uuid, columnas en 
 
 ## Patrones RPC (cola `cart_queue`)
 
-Los patrones `CART_PATTERNS` de `@visto/contracts` se implementan en las proximas tareas.
+Todos reciben `{ meta, data }` y exigen `meta.userId` (401 `Sesión inválida o vencida.` si falta); los payloads nunca llevan el usuario. Los de wishlist se documentan aparte.
+
+## Carrito
+
+| Patron | Payload | Respuesta |
+| --- | --- | --- |
+| `CART_PATTERNS.GET` | - | `CartView` |
+| `CART_PATTERNS.ADD_ITEM` | `{ variantId, quantity }` (suma a la cantidad existente) | `CartView` |
+| `CART_PATTERNS.UPDATE_ITEM` | `{ variantId, quantity }` (cantidad absoluta) | `CartView` |
+| `CART_PATTERNS.REMOVE_ITEM` | `{ variantId }` (idempotente) | `CartView` |
+| `CART_PATTERNS.CLEAR` | - | `CartView` vacio |
+
+Vista (`buildCartView`): filas ordenadas por `createdAt`; una sola llamada a `getVariants` con todas las variantes (si el carrito esta vacio no se llama al catalogo). Precios en pesos enteros: `lineTotal = unitPrice * quantity`. `isPurchasable = variante comprable && quantity <= stock`. `subtotal` suma solo lineas comprables; `itemCount` suma las cantidades de todas las lineas; `hasUnavailableItems` es true si alguna linea no es comprable. Una fila cuya variante no devuelve el catalogo se omite.
+
+Reglas y errores:
+
+| Codigo | Caso |
+| --- | --- |
+| 400 | `La cantidad no es válida.` (no entera o menor que 1) |
+| 401 | Falta `meta.userId` |
+| 404 | `La variante no existe.` (ADD/UPDATE) · `La variante no está en el carrito.` (UPDATE) |
+| 409 | `La variante no está disponible.` · `Solo hay N unidades disponibles.` (cantidad final mayor al stock) · maximo de unidades por variante (`CART_RULES.MAX_QUANTITY`) · `El carrito alcanzó el máximo de productos distintos.` (solo al crear una linea nueva, `CART_RULES.MAX_ITEMS`) |
+| 503 | catalog-service no disponible (propagado de `CatalogClient`) |
+
+order-service usara `GET` y `CLEAR` con el `meta` del cliente.
 
 ## Wishlist
 
