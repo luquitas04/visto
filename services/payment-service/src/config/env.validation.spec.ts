@@ -56,6 +56,26 @@ describe('validate', () => {
     );
   });
 
+  it('leaves STRIPE_API_BASE_URL undefined by default', () => {
+    expect(validate(validConfig).STRIPE_API_BASE_URL).toBeUndefined();
+  });
+
+  it('accepts a STRIPE_API_BASE_URL without tld', () => {
+    expect(
+      validate({ ...validConfig, STRIPE_API_BASE_URL: 'http://fake-stripe:12111' })
+        .STRIPE_API_BASE_URL,
+    ).toBe('http://fake-stripe:12111');
+  });
+
+  it('rejects an invalid STRIPE_API_BASE_URL', () => {
+    expect(() => validate({ ...validConfig, STRIPE_API_BASE_URL: 'ftp://host' })).toThrow(
+      /STRIPE_API_BASE_URL/,
+    );
+    expect(() => validate({ ...validConfig, STRIPE_API_BASE_URL: 'not a url' })).toThrow(
+      /STRIPE_API_BASE_URL/,
+    );
+  });
+
   it('rejects an invalid NODE_ENV', () => {
     expect(() => validate({ ...validConfig, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
   });

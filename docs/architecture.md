@@ -35,3 +35,24 @@ Decisiones que se desprenden de esto:
 - Los pedidos en `PENDING_PAYMENT` por más de 30 minutos se cancelan y liberan el stock.
 - `correlationId` en cada request y mensaje, presente en todos los logs.
 - Health checks (`/health`) en el gateway y en cada servicio (base de datos + RabbitMQ).
+
+## Flujo de compra
+
+1. **Crear pedido** (`POST /orders`): el gateway llama a order-service por RPC. Este toma el carrito de cart-service, reserva el stock en catalog-service (`CATALOG_PATTERNS`, idempotente por `orderId`), guarda el pedido `PENDING_PAYMENT` y pide a payment-service una sesión de Stripe Checkout (`payment.create-checkout-session`). Devuelve `checkoutUrl` y `expiresAt`. Si el cliente ya tiene un pedido pendiente, se cancela con motivo `REPLACED` y se libera su stock. Si algo falla después de reservar, se libera el stock.
+2. **Pago**: el cliente paga en Stripe. Stripe llama a `POST /payments/webhook` (público, sin JWT, con la firma `Stripe-Signature`). El gateway reenvía el cuerpo crudo a payment-service (`payment.handle-webhook`), que verifica la firma, actualiza su `Payment` y publica `payment.succeeded` o `payment.failed`.
+3. **Eventos punto a punto**: cada evento se entrega solo a las colas de `EVENT_SUBSCRIBERS` (en `@visto/contracts`), no se difunde por un exchange. Hoy `payment.succeeded` y `payment.failed` van a `order_queue`; order-service los consume y pasa el pedido a `PAID` (confirma el stock y vacía el carrito) o `CANCELLED` con `PAYMENT_FAILED` (libera el stock).
+4. **Envío**: un admin pasa `PAID` a `SHIPPED`; `PENDING_PAYMENT` solo puede cancelarse. Las demás transiciones responden `409`.
+
+### Idempotencia
+- Stripe reintenta webhooks, así que payment-service guarda el `id` de cada evento de Stripe en `processed_stripe_events` y responde sin efectos si ya lo vio. El mismo id se usa como `eventId` del evento publicado.
+- order-service guarda cada `eventId` en `processed_events` y lo registra **después** de aplicar la transición, así un fallo permite reprocesar.
+- Crear la sesión de Checkout es idempotente por `orderId` (y Stripe recibe la idempotency key `checkout-session-<orderId>`); reservar, confirmar y liberar stock lo son por `orderId` en catalog.
+
+### Liquidación y reconciliación
+Cada transición a `PAID` o `CANCELLED` ejecuta un efecto obligatorio (confirmar o liberar stock). Si termina bien se marca `side_effects_settled_at`; si falla queda en `null`. El job de order-service (cada 60 s) hace dos cosas: expira los `PENDING_PAYMENT` vencidos (pregunta a payment-service; si Stripe ya cobró lo pasa a `PAID`, si no lo cancela con `EXPIRED` y expira la sesión) y reintenta la liquidación de los pedidos sin liquidar. Así un evento perdido o un catalog caído se corrige solo.
+
+### Timeouts
+Gateway: 5 s por llamada RPC. Servicios entre sí (order, cart): 3 s (`RPC_TIMEOUT_MS`). El timeout interno siempre vence primero, así el `503` lleva el mensaje del servicio que realmente falló.
+
+### Probar el flujo sin Stripe real
+`docker-compose.e2e.yml` y el perfil `e2e` agregan un Stripe falso (`tests/e2e/fake-stripe`) y `STRIPE_API_BASE_URL` en payment-service. Ver `docs/testing.md`.

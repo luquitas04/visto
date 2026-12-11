@@ -1,5 +1,5 @@
 import { BaseEnvironmentVariables, createEnvValidator } from '@visto/nest-common';
-import { IsNotEmpty, IsString, IsUrl, Matches } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUrl, Matches } from 'class-validator';
 
 const URL_OPTIONS = { require_protocol: true, require_tld: false, protocols: ['http', 'https'] };
 
@@ -21,6 +21,10 @@ export class EnvironmentVariables extends BaseEnvironmentVariables {
 
   @IsUrl(URL_OPTIONS)
   CHECKOUT_CANCEL_URL!: string;
+
+  @IsOptional()
+  @IsUrl(URL_OPTIONS)
+  STRIPE_API_BASE_URL?: string;
 }
 
 export const validate = createEnvValidator(EnvironmentVariables);

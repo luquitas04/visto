@@ -16,6 +16,7 @@ Ver `.env.example`. La app falla al arrancar si falta una requerida. Nunca commi
 | `STRIPE_WEBHOOK_SECRET` | si        | -             | Debe empezar con `whsec_`                                                   |
 | `CHECKOUT_SUCCESS_URL`  | si        | -             | URL http/https (acepta localhost) a la que vuelve Stripe tras pagar; puede llevar el placeholder `{ORDER_ID}` |
 | `CHECKOUT_CANCEL_URL`   | si        | -             | Igual que la anterior, para un checkout cancelado                           |
+| `STRIPE_API_BASE_URL`   | no        | -             | Solo local/e2e: URL http/https de un Stripe falso (ej. `http://fake-stripe:12111`). Si no se define se usa la API real de Stripe. Nunca en produccion |
 | `LOG_LEVEL`             | no        | `info`        | Nivel de pino                                                               |
 
 ## Como correrlo
@@ -89,6 +90,10 @@ stripe listen --forward-to localhost:3000/payments/webhook
 ```
 
 Copiar el `whsec_...` que imprime a `STRIPE_WEBHOOK_SECRET` en `.env` (y la clave de test a `STRIPE_SECRET_KEY`). Las claves van solo en `.env`, nunca en el codigo. Luego `stripe trigger checkout.session.completed` o pagar una sesion real con la tarjeta `4242 4242 4242 4242`.
+
+## Probar sin cuenta de Stripe (e2e)
+
+`STRIPE_API_BASE_URL` apunta el cliente a `tests/e2e/fake-stripe`, un servidor falso que implementa solo crear, obtener y expirar sesiones. Ver `docs/testing.md` para correr el flujo completo de compra.
 
 ## Dependencias
 

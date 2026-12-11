@@ -134,6 +134,23 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  fake-stripe:
+    profiles: ['e2e']
+    image: node:24-alpine
+    restart: unless-stopped
+    command: ['node', '/app/server.mjs']
+    environment:
+      PORT: 12111
+    ports:
+      - '12111:12111'
+    volumes:
+      - ./tests/e2e/fake-stripe/server.mjs:/app/server.mjs:ro
+    healthcheck:
+      test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:12111/health']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   api-gateway:
     build:
       context: .
