@@ -12,6 +12,10 @@ Codigo compartido por los servicios NestJS de Visto (hibridos: RabbitMQ + `GET /
 | `requireUserId(meta)`, `INVALID_SESSION_MESSAGE` | Devuelve `meta.userId` o responde 401 `Sesión inválida o vencida.` |
 | `requireRole(meta, role)`, `FORBIDDEN_MESSAGE` | Responde 403 `No tenés permisos para esta acción.` si `meta.role` no es el rol requerido (defensa en profundidad tras el guard del gateway) |
 | `RMQ_PREFETCH_COUNT`, `buildRmqServerOptions(url, queue)` | Opciones del microservicio RMQ (durable, `noAck: false`, prefetch 10) |
+| `buildRmqClientOptions(url, queue)` | Opciones de un cliente RMQ (cola durable) |
+| `registerRmqClient(token, queue)` | `ClientsModule.registerAsync` con `RABBITMQ_URL` de `ConfigService`; el cliente se inyecta con `@Inject(token)` |
+| `sendRpc(client, pattern, data, meta, timeoutMs)` | Envia el sobre `{ meta, data }` con timeout; ante fallo lanza `RpcCallError` |
+| `RpcCallError` | `kind`: `timeout`, `remote` (con `body: RpcErrorBody` validado) o `unavailable`; `cause` conserva el error original |
 | `buildRmqHealthCheckOptions(url, queue)` | Argumento de `MicroserviceHealthIndicator.pingCheck` (timeout 3 s) |
 | `startHybridApp(appModule, queue)` | Crea la app Express con logger pino, conecta RMQ, activa shutdown hooks y escucha en `PORT` |
 | `NodeEnv`, `LOG_LEVELS`, `BaseEnvironmentVariables`, `createEnvValidator(cls)` | Validacion de entorno (`NODE_ENV`, `PORT`, `RABBITMQ_URL`, `LOG_LEVEL`) |

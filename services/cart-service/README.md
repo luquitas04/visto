@@ -45,6 +45,10 @@ Prisma 7 con `@prisma/adapter-pg` (pool de 5 conexiones). Ids uuid, columnas en 
 | `cart_items` | Items del carrito: `user_id`, `variant_id`, `quantity`, `created_at`, `updated_at` | unico `(user_id, variant_id)` |
 | `wishlist_items` | Productos favoritos: `user_id`, `product_id`, `created_at` | unico `(user_id, product_id)` |
 
+## Dependencia de catalog-service
+
+`CatalogModule` (`src/catalog/`) exporta `CatalogClient`, el cliente RPC tipado hacia `catalog_queue`: `getVariants(variantIds, meta)` y `getProductSummaries(productIds, meta)`. Reenvia el `meta` del llamador, usa `RPC_TIMEOUT_MS` y mapea los errores: un error remoto se relanza con el mismo status y mensaje; timeout o cola caida responden 503 `El catálogo no está disponible. Intentá de nuevo en unos minutos.` y se loguea la causa.
+
 ## Endpoints
 
 - `GET /health`: 200 si la base de datos y RabbitMQ (`cart_queue`) responden, 503 si no.

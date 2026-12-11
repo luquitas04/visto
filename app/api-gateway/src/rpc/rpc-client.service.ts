@@ -1,15 +1,9 @@
 import { HttpException, Inject, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ClientProxy } from '@nestjs/microservices';
-import {
-  isRpcErrorBody,
-  QUEUES,
-  type MessageMeta,
-  type QueueName,
-  type RpcMessage,
-} from '@visto/contracts';
+import { QUEUES, type MessageMeta, type QueueName } from '@visto/contracts';
+import { RpcCallError, sendRpc } from '@visto/nest-common';
 import { PinoLogger } from 'nestjs-pino';
-import { firstValueFrom, TimeoutError, timeout } from 'rxjs';
 import type { EnvironmentVariables } from '../config/env.validation.js';
 import {
   RPC_CLIENT_TOKENS,
@@ -48,12 +42,13 @@ export class RpcClient {
     data: TData,
     meta: MessageMeta,
   ): Promise<TResult> {
-    const message: RpcMessage<TData> = { meta, data };
     try {
-      return await firstValueFrom(
-        this.clients[queue]
-          .send<TResult, RpcMessage<TData>>(pattern, message)
-          .pipe(timeout(this.timeoutMs)),
+      return await sendRpc<TResult, TData>(
+        this.clients[queue],
+        pattern,
+        data,
+        meta,
+        this.timeoutMs,
       );
     } catch (error) {
       throw this.mapError(error, queue, pattern, meta.correlationId);
@@ -66,17 +61,16 @@ export class RpcClient {
     pattern: string,
     correlationId: string,
   ): HttpException {
-    if (error instanceof TimeoutError) {
+    if (error instanceof RpcCallError && error.kind === 'timeout') {
       this.logger.warn({ queue, pattern, correlationId }, 'RPC call timed out');
       return new ServiceUnavailableException(SERVICE_TIMEOUT_MESSAGE);
     }
-    if (isRpcErrorBody(error)) {
-      return new HttpException(
-        { statusCode: error.statusCode, message: error.message, error: error.error },
-        error.statusCode,
-      );
+    if (error instanceof RpcCallError && error.kind === 'remote' && error.body) {
+      const { statusCode, message, error: reason } = error.body;
+      return new HttpException({ statusCode, message, error: reason }, statusCode);
     }
-    this.logger.error({ err: error, queue, pattern, correlationId }, 'RPC call failed');
+    const cause = error instanceof RpcCallError ? error.cause : error;
+    this.logger.error({ err: cause, queue, pattern, correlationId }, 'RPC call failed');
     return new ServiceUnavailableException(SERVICE_UNAVAILABLE_MESSAGE);
   }
 }

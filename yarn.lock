@@ -3506,6 +3506,7 @@ __metadata:
     "@types/supertest": "npm:^7.2.1"
     "@visto/config": "workspace:*"
     "@visto/contracts": "workspace:*"
+    "@visto/nest-common": "workspace:*"
     amqp-connection-manager: "npm:^5.0.1"
     amqplib: "npm:^2.4.3"
     class-transformer: "npm:^0.5.1"

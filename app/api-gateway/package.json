@@ -22,6 +22,7 @@
     "@nestjs/terminus": "12.2.0",
     "@nestjs/throttler": "^6.8.0",
     "@visto/contracts": "workspace:*",
+    "@visto/nest-common": "workspace:*",
     "amqp-connection-manager": "^5.0.1",
     "amqplib": "^2.4.3",
     "class-transformer": "^0.5.1",

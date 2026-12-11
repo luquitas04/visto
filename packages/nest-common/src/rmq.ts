@@ -17,6 +17,17 @@ export function buildRmqServerOptions(url: string, queue: QueueName): Microservi
   };
 }
 
+export function buildRmqClientOptions(url: string, queue: QueueName) {
+  return {
+    transport: Transport.RMQ as const,
+    options: {
+      urls: [url],
+      queue,
+      queueOptions: { durable: true },
+    },
+  };
+}
+
 export function buildRmqHealthCheckOptions(url: string, queue: QueueName) {
   return {
     transport: Transport.RMQ as const,

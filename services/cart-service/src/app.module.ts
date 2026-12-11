@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { RpcContextInterceptor, RpcExceptionFilter, createLoggerModule } from '@visto/nest-common';
 import { validate } from './config/env.validation.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 
@@ -11,6 +12,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     ConfigModule.forRoot({ isGlobal: true, validate }),
     createLoggerModule(),
     PrismaModule,
+    CatalogModule,
     HealthModule,
   ],
   providers: [

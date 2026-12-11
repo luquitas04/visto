@@ -3,6 +3,7 @@ import { QUEUES } from '@visto/contracts';
 import {
   RMQ_HEALTH_TIMEOUT_MS,
   RMQ_PREFETCH_COUNT,
+  buildRmqClientOptions,
   buildRmqHealthCheckOptions,
   buildRmqServerOptions,
 } from './rmq.js';
@@ -20,6 +21,15 @@ describe('buildRmqServerOptions', () => {
         noAck: false,
         prefetchCount: RMQ_PREFETCH_COUNT,
       },
+    });
+  });
+});
+
+describe('buildRmqClientOptions', () => {
+  it('builds durable client options for the given queue', () => {
+    expect(buildRmqClientOptions(url, QUEUES.CATALOG)).toEqual({
+      transport: Transport.RMQ,
+      options: { urls: [url], queue: QUEUES.CATALOG, queueOptions: { durable: true } },
     });
   });
 });
