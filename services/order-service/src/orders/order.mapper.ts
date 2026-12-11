@@ -72,12 +72,14 @@ export const CANCEL_REASON_FROM_DB: Readonly<Record<DbOrderCancelReason, OrderCa
   PAYMENT_FAILED: OrderCancelReason.PAYMENT_FAILED,
   EXPIRED: OrderCancelReason.EXPIRED,
   ADMIN: OrderCancelReason.ADMIN,
+  REPLACED: OrderCancelReason.REPLACED,
 };
 
 export const CANCEL_REASON_TO_DB: Readonly<Record<OrderCancelReason, DbOrderCancelReason>> = {
   [OrderCancelReason.PAYMENT_FAILED]: DbOrderCancelReason.PAYMENT_FAILED,
   [OrderCancelReason.EXPIRED]: DbOrderCancelReason.EXPIRED,
   [OrderCancelReason.ADMIN]: DbOrderCancelReason.ADMIN,
+  [OrderCancelReason.REPLACED]: DbOrderCancelReason.REPLACED,
 };
 
 function toIso(date: Date | null): string | null {

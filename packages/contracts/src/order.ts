@@ -12,6 +12,7 @@ export enum OrderCancelReason {
   PAYMENT_FAILED = 'PAYMENT_FAILED',
   EXPIRED = 'EXPIRED',
   ADMIN = 'ADMIN',
+  REPLACED = 'REPLACED',
 }
 
 export const ORDER_RULES = {

@@ -21,6 +21,7 @@ enum OrderCancelReason {
   PAYMENT_FAILED
   EXPIRED
   ADMIN
+  REPLACED
 
   @@map("order_cancel_reason")
 }
