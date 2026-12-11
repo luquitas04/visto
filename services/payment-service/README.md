@@ -38,7 +38,7 @@ yarn turbo dev --filter=payment-service
 
 ## Modelo de datos
 
-Prisma 7 con `@prisma/adapter-pg` (pool de 5 conexiones). Ids uuid, columnas en snake_case. Montos en pesos enteros; solo este servicio convertira a centavos al hablar con Stripe.
+Prisma 7 con `@prisma/adapter-pg` (pool de 5 conexiones). Ids uuid, columnas en snake_case. Montos en pesos enteros; solo este servicio convierte a centavos al hablar con Stripe.
 
 | Tabla | Descripcion | Claves |
 | --- | --- | --- |

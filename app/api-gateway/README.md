@@ -124,4 +124,4 @@ Llaman a order-service (`QUEUES.ORDER`, `ORDER_PATTERNS`) y payment-service (`QU
 
 - `app/api-gateway/Dockerfile` (contexto: raiz del repo) es multi-stage: `turbo prune api-gateway --docker`, `yarn install --immutable`, `turbo run build`, y un stage de dependencias de produccion (`yarn workspaces focus api-gateway --production`).
 - La imagen final es `node:24-alpine`, corre como usuario `node` y arranca con `node dist/main.js`. El `HEALTHCHECK` consulta `/health`.
-- `docker compose up -d --wait` levanta postgres, rabbitmq, auth-service y el gateway (puerto 3000).
+- `docker compose up -d --wait` levanta postgres, rabbitmq, los cinco servicios y el gateway (puerto 3000).

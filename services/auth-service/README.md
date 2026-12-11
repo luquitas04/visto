@@ -69,6 +69,8 @@ Todos reciben `RpcMessage<T>` (`{ meta, data }`). Los marcados con `meta.userId`
 
 `yarn workspace auth-service prisma:seed` (requiere `ADMIN_*` y la base migrada). Crea el admin si no existe; si el email ya existe solo asegura el rol `ADMIN` y no toca la password. Correrlo varias veces es seguro.
 
+Con el stack en Docker (el contenedor no recibe `ADMIN_*`, pasalas con `-e`): `docker compose exec -e ADMIN_EMAIL=... -e ADMIN_PASSWORD=... -e ADMIN_FIRST_NAME=... -e ADMIN_LAST_NAME=... auth-service node dist/seed/run-seed.js`.
+
 ## Endpoints
 
 - `GET /health`: 200 si la base de datos y RabbitMQ responden (timeout 3 s), 503 si no.

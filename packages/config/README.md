@@ -7,8 +7,8 @@ Shared configuration for every Visto package. No build step.
 | Import                             | Content                                                            |
 | ---------------------------------- | ------------------------------------------------------------------ |
 | `@visto/config/tsconfig.base.json` | Strict TypeScript base (ES2023)                                    |
-| `@visto/config/tsconfig.nest.json` | Base plus CommonJS-style Node16 modules and decorators, for NestJS |
-| `@visto/config/tsconfig.lib.json`  | Base for plain TypeScript libraries (JS and `.d.ts` output)        |
+| `@visto/config/tsconfig.nest.json` | Base plus Node16 modules and decorators, for NestJS |
+| `@visto/config/tsconfig.lib.json`  | Base plus Node16 modules, for plain TypeScript libraries           |
 | `@visto/config/eslint`             | Flat ESLint config factory                                         |
 | `@visto/config/prettier`           | Prettier options                                                   |
 

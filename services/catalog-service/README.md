@@ -1,6 +1,6 @@
 # catalog-service
 
-Microservicio de catalogo de Visto (NestJS, hibrido). Consume la cola `catalog_queue` de RabbitMQ y expone solo `GET /health` por HTTP (uso interno, no es publico). Esta version contiene el esqueleto, el esquema de base de datos, la migracion inicial y los handlers publicos de lectura (productos y colecciones) y el CRUD admin de productos y variantes con alertas de stock bajo y los handlers internos de stock (consulta de variantes y reserva, liberacion y confirmacion de stock).
+Microservicio de catalogo de Visto (NestJS, hibrido). Consume la cola `catalog_queue` de RabbitMQ y expone solo `GET /health` por HTTP (uso interno, no es publico). Contiene los handlers publicos de lectura (productos y colecciones), el CRUD admin de productos y variantes con alertas de stock bajo y los handlers internos de stock (consulta de variantes y resumenes de producto, reserva, liberacion y confirmacion de stock).
 
 ## Variables de entorno
 
@@ -141,7 +141,7 @@ El paso a `RELEASED` o `CONFIRMED` es un `updateMany` condicional (`status = RES
 
 Las variantes nuevas inician el flag en `stock <= umbral` sin emitir evento. Los eventos se publican despues de escribir en la base. Con `tx` el servicio no publica: devuelve los eventos pendientes y el llamador invoca `publishAlerts(events, correlationId)` despues del commit.
 
-`StockEventsPublisher` (`src/stock/stock-events.publisher.ts`) arma el `EventMessage` (`eventId`, `occurredAt`, `correlationId`, datos con producto y sku) y por ahora solo lo registra con nivel warn (`Stock low reached` / `Stock depleted`). Nadie consume estos eventos todavia, por eso no se emiten a RabbitMQ.
+`StockEventsPublisher` (`src/stock/stock-events.publisher.ts`) arma el `EventMessage` (`eventId`, `occurredAt`, `correlationId`, datos con producto y sku) y por ahora solo lo registra con nivel warn (`Stock low reached` / `Stock depleted`). `EVENT_SUBSCRIBERS` no tiene colas suscriptoras para estos eventos, por eso no se emiten a RabbitMQ.
 
 ## Seed del catalogo
 

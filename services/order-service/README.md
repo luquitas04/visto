@@ -1,6 +1,6 @@
 # order-service
 
-Microservicio de ordenes de Visto (NestJS, hibrido). Consume la cola `order_queue` de RabbitMQ y expone solo `GET /health` por HTTP (uso interno, no es publico). Por ahora es solo el esqueleto: sin handlers ni logica de negocio.
+Microservicio de ordenes de Visto (NestJS, hibrido). Consume la cola `order_queue` de RabbitMQ y expone solo `GET /health` por HTTP (uso interno, no es publico). Crea y consulta ordenes, reserva stock, consume los eventos de pago y expira las ordenes vencidas.
 
 ## Variables de entorno
 
@@ -57,7 +57,7 @@ Cola `order_queue`. Todos los patterns salen de `ORDER_PATTERNS`.
 | `order.create` | cliente | Crea una orden desde el carrito del usuario |
 | `order.list-mine` | cliente | Ordenes del usuario, `createdAt` descendente, paginadas |
 | `order.get-mine` | cliente | Detalle de una orden propia; otra orden o uuid invalido responde 404 `Pedido no encontrado.` |
-| `order.list-all` | admin | Todas las ordenes, filtros opcionales `status` y `userId` |
+| `order.list-all` | admin | Todas las ordenes, paginadas, filtros opcionales `status` y `userId` |
 | `order.update-status` | admin | `PENDING_PAYMENT -> CANCELLED` o `PAID -> SHIPPED` |
 
 ### Creacion de la orden
@@ -67,13 +67,13 @@ Cola `order_queue`. Todos los patterns salen de `ORDER_PATTERNS`.
 3. Reserva stock en catalog (su 409 se propaga tal cual).
 4. Crea la orden con sus items copiados del carrito en una sola transaccion (vence a los `ORDER_RULES.PAYMENT_WINDOW_MINUTES`). Si falla, libera el stock.
 5. Crea la sesion de checkout; si falla, cancela la orden con `PAYMENT_FAILED` (libera stock) y relanza el error original.
-6. Guarda `checkout_session_id` y el vencimiento que devuelve payment-service, publica `order.created` (un fallo al publicar solo se loguea) y devuelve `{ orderId, checkoutUrl, expiresAt }`.
+6. Guarda `checkout_session_id` y el vencimiento que devuelve payment-service, publica `order.created` (hoy `EVENT_SUBSCRIBERS` no tiene colas suscriptoras, asi que solo se registra en el log; un fallo al publicar solo se loguea) y devuelve `{ orderId, checkoutUrl, expiresAt }`.
 
 La cancelacion del admin usa el mismo flujo de expirar sesion antes de cancelar. Si una transicion pierde una carrera responde 409 `No se puede pasar el pedido de X a Y.`
 
 ## Tests de integracion
 
-`yarn workspace order-service test:integration` (requiere Docker). `test/order-schema.int-spec.ts` aplica las migraciones en un Postgres efimero y verifica unicos, cascada de items y claves foraneas. `test/order-flow.int-spec.ts` verifica la creacion de ordenes (items con precios copiados, reemplazo de pendientes) y el aislamiento por usuario.
+`yarn workspace order-service test:integration` (requiere Docker). `test/order-schema.int-spec.ts` aplica las migraciones en un Postgres efimero y verifica unicos, cascada de items y claves foraneas. `test/order-flow.int-spec.ts` verifica la creacion de ordenes (items con precios copiados, reemplazo de pendientes) y el aislamiento por usuario. `test/events-expiration.int-spec.ts` cubre el consumo de eventos de pago y el job de expiracion.
 
 ## Eventos de pago
 

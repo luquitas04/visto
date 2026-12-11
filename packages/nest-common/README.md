@@ -16,12 +16,12 @@ Codigo compartido por los servicios NestJS de Visto (hibridos: RabbitMQ + `GET /
 | `registerRmqClient(token, queue)` | `ClientsModule.registerAsync` con `RABBITMQ_URL` de `ConfigService`; el cliente se inyecta con `@Inject(token)` |
 | `sendRpc(client, pattern, data, meta, timeoutMs)` | Envia el sobre `{ meta, data }` con timeout; ante fallo lanza `RpcCallError` |
 | `RpcCallError` | `kind`: `timeout`, `remote` (con `body: RpcErrorBody` validado) o `unavailable`; `cause` conserva el error original |
-| `EventsModule.forRoot()` | Modulo global: registra un cliente RMQ por cada cola de `EVENT_SUBSCRIBERS` y provee `EventPublisher` |
+| `EventsModule.forRoot()`, `getEventClientToken(queue)`, `getEventSubscriberQueues()` | Modulo global: registra un cliente RMQ por cada cola de `EVENT_SUBSCRIBERS` y provee `EventPublisher` |
 | `EventPublisher.publish(event, data, { correlationId, eventId? })` | Arma el `EventMessage`, hace `emit` a cada cola suscriptora y espera cada emit; si falla rechaza con un error que nombra evento y cola. Sin suscriptores no emite. Devuelve el mensaje |
 | `buildEventMessage(data, options, now?)`, `isEventMessage(value)` | Helper puro del sobre de evento y type guard |
 | `buildRmqHealthCheckOptions(url, queue)` | Argumento de `MicroserviceHealthIndicator.pingCheck` (timeout 3 s) |
 | `startHybridApp(appModule, queue)` | Crea la app Express con logger pino, conecta RMQ, activa shutdown hooks y escucha en `PORT` |
-| `NodeEnv`, `LOG_LEVELS`, `BaseEnvironmentVariables`, `createEnvValidator(cls)` | Validacion de entorno (`NODE_ENV`, `PORT`, `RABBITMQ_URL`, `LOG_LEVEL`) |
+| `NodeEnv`, `LOG_LEVELS`, `BaseEnvironmentVariables`, `createEnvValidator(cls)` | Validacion de entorno (`NODE_ENV` default `development`, `PORT` default 3000, `RABBITMQ_URL` requerida, `LOG_LEVEL` default `info`) |
 | `createLoggerModule()` | `LoggerModule` de nestjs-pino con `LOG_LEVEL` y pino-pretty en `development` |
 
 ## Como lo usa un servicio nuevo
