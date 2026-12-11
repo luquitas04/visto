@@ -16,6 +16,9 @@ Codigo compartido por los servicios NestJS de Visto (hibridos: RabbitMQ + `GET /
 | `registerRmqClient(token, queue)` | `ClientsModule.registerAsync` con `RABBITMQ_URL` de `ConfigService`; el cliente se inyecta con `@Inject(token)` |
 | `sendRpc(client, pattern, data, meta, timeoutMs)` | Envia el sobre `{ meta, data }` con timeout; ante fallo lanza `RpcCallError` |
 | `RpcCallError` | `kind`: `timeout`, `remote` (con `body: RpcErrorBody` validado) o `unavailable`; `cause` conserva el error original |
+| `EventsModule.forRoot()` | Modulo global: registra un cliente RMQ por cada cola de `EVENT_SUBSCRIBERS` y provee `EventPublisher` |
+| `EventPublisher.publish(event, data, { correlationId, eventId? })` | Arma el `EventMessage`, hace `emit` a cada cola suscriptora y espera cada emit; si falla rechaza con un error que nombra evento y cola. Sin suscriptores no emite. Devuelve el mensaje |
+| `buildEventMessage(data, options, now?)`, `isEventMessage(value)` | Helper puro del sobre de evento y type guard |
 | `buildRmqHealthCheckOptions(url, queue)` | Argumento de `MicroserviceHealthIndicator.pingCheck` (timeout 3 s) |
 | `startHybridApp(appModule, queue)` | Crea la app Express con logger pino, conecta RMQ, activa shutdown hooks y escucha en `PORT` |
 | `NodeEnv`, `LOG_LEVELS`, `BaseEnvironmentVariables`, `createEnvValidator(cls)` | Validacion de entorno (`NODE_ENV`, `PORT`, `RABBITMQ_URL`, `LOG_LEVEL`) |
@@ -53,6 +56,23 @@ export class AppModule {}
 
 5. `main.ts`: `void startHybridApp(AppModule, QUEUES.CATALOG);`
 6. Health: `microservice.pingCheck('rabbitmq', buildRmqHealthCheckOptions(url, QUEUES.CATALOG))`.
+
+## Eventos de dominio
+
+Entrega punto a punto: el publisher envia el evento a cada cola de `EVENT_SUBSCRIBERS[event]`, sin exchanges.
+
+Publicar (el servicio importa `EventsModule.forRoot()` en su `AppModule`, requiere `ConfigModule` y `createLoggerModule()`):
+
+```ts
+@Module({ imports: [EventsModule.forRoot()] })
+export class AppModule {}
+
+await this.eventPublisher.publish(EVENTS.PAYMENT_SUCCEEDED, payload, { correlationId });
+```
+
+Si el broker falla, `publish` rechaza y el llamador decide que hacer (por ejemplo, reintentar con el mismo `eventId`).
+
+Suscribirse: el servicio declara un handler en su propia cola con `@EventPattern(EVENTS.X)` y recibe un `EventMessage<T>`. `RpcContextInterceptor` toma el `correlationId` del evento y hace ack una sola vez. No hay redelivery del broker, asi que los handlers deben ser idempotentes por `eventId`.
 
 ## Scripts
 

@@ -9,6 +9,7 @@ import type { RpcMessage } from '@visto/contracts';
 import type { Channel, Message } from 'amqplib';
 import { PinoLogger } from 'nestjs-pino';
 import { finalize, Observable } from 'rxjs';
+import { isEventMessage } from './event-message.js';
 
 @Injectable()
 export class RpcContextInterceptor implements NestInterceptor {
@@ -56,6 +57,9 @@ export class RpcContextInterceptor implements NestInterceptor {
   }
 
   private readCorrelationId(data: unknown): string | undefined {
+    if (isEventMessage(data)) {
+      return data.correlationId;
+    }
     if (typeof data !== 'object' || data === null || !('meta' in data)) {
       return undefined;
     }

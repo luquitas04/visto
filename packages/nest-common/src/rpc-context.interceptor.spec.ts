@@ -75,6 +75,18 @@ describe('RpcContextInterceptor', () => {
     expect(ack).toHaveBeenCalledTimes(1);
   });
 
+  it('reads the correlation id from an event message and acks once', async () => {
+    const { logger, bindings } = buildLogger();
+    const event = { eventId: 'e1', occurredAt: 't', correlationId: 'corr-evt', data: {} };
+    const { context, ack } = buildContext(event);
+    const handler: CallHandler = { handle: () => of(undefined) };
+
+    await lastValueFrom(new RpcContextInterceptor(logger).intercept(context, handler));
+
+    expect(bindings).toEqual([{ correlationId: 'corr-evt' }]);
+    expect(ack).toHaveBeenCalledTimes(1);
+  });
+
   it('does nothing outside the rpc context', async () => {
     const { logger, bindings } = buildLogger();
     const { context, ack } = buildContext(validData, 'http');

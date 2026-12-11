@@ -9,3 +9,6 @@ export * from './rpc-context.interceptor.js';
 export * from './rpc-error.js';
 export * from './rpc-exception.filter.js';
 export * from './start-hybrid-app.js';
+export * from './event-message.js';
+export * from './event-publisher.js';
+export * from './events.module.js';
