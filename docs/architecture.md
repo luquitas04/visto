@@ -4,6 +4,7 @@
 - **Web** (Vercel) y **mobile** consumen solo el **API Gateway** por HTTPS.
 - El gateway se comunica con los servicios por **RabbitMQ** (`@nestjs/microservices`, `Transport.RMQ`): request-response para consultas y comandos, eventos para lo asíncrono.
 - **Cada servicio es dueño de sus datos:** una base Postgres por servicio, con Prisma. Ningún servicio lee la base de otro; si necesita datos ajenos, los pide por mensaje.
+- **Dependencias entre servicios:** cart-service consulta a catalog-service por RPC (`catalog_queue`, patrones `CATALOG_PATTERNS.GET_VARIANTS` y `GET_PRODUCT_SUMMARIES`) para obtener precio y stock vigentes. No guarda precios: el carrito se calcula siempre contra el catálogo y, si catalog no responde, devuelve `503`.
 - **Servicios sin estado** (auth con JWT): cualquier servicio puede tener más réplicas sin cambiar código.
 
 ## Capacidad objetivo: hasta 100 usuarios simultáneos
@@ -30,7 +31,7 @@ Decisiones que se desprenden de esto:
 
 ## Resiliencia
 - Handlers de eventos **idempotentes** (se guarda el id de cada evento procesado) y con **ack manual**.
-- Timeout de 5 s en llamadas RPC desde el gateway. Si un servicio no responde, se devuelve `503` con un mensaje claro.
+- Timeout de 5 s en llamadas RPC desde el gateway y desde cart-service hacia catalog-service (`RPC_TIMEOUT_MS`). Si un servicio no responde, se devuelve `503` con un mensaje claro.
 - Los pedidos en `PENDING_PAYMENT` por más de 30 minutos se cancelan y liberan el stock.
 - `correlationId` en cada request y mensaje, presente en todos los logs.
 - Health checks (`/health`) en el gateway y en cada servicio (base de datos + RabbitMQ).

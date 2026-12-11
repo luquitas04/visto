@@ -1,6 +1,6 @@
 # cart-service
 
-Microservicio de carrito y wishlist de Visto (NestJS, hibrido). Consume la cola `cart_queue` de RabbitMQ y expone solo `GET /health` por HTTP (uso interno, no es publico). Esta version contiene solo el esqueleto, el esquema de base de datos y la migracion inicial; los modulos de carrito y wishlist llegan en las proximas tareas.
+Microservicio de carrito y wishlist de Visto (NestJS, hibrido). Consume la cola `cart_queue` de RabbitMQ y expone solo `GET /health` por HTTP (uso interno, no es publico). Incluye los handlers de carrito y wishlist, con precio y stock siempre leidos de catalog-service.
 
 ## Variables de entorno
 
@@ -29,7 +29,7 @@ yarn turbo dev --filter=cart-service
 - `yarn workspace cart-service dev`: genera el cliente Prisma y arranca con watch.
 - `yarn workspace cart-service build` / `start`: compila y ejecuta `dist/main.js`.
 - `yarn workspace cart-service lint` / `typecheck` / `test`.
-- `yarn workspace cart-service test:integration`: Testcontainers con `postgres:17-alpine` (requiere Docker). Aplica las migraciones y verifica los unicos de ambas tablas.
+- `yarn workspace cart-service test:integration`: Testcontainers con `postgres:17-alpine` (requiere Docker). Ver Tests de integracion.
 - `yarn workspace cart-service prisma:generate`: genera el cliente en `src/generated/prisma` (ignorado por git).
 - `yarn workspace cart-service prisma:migrate`: `prisma migrate dev`.
 - `yarn workspace cart-service prisma:deploy`: `prisma migrate deploy`.
@@ -92,3 +92,11 @@ order-service usara `GET` y `CLEAR` con el `meta` del cliente.
 | `cart.remove-wishlist-item` | `{ productId }` | Idempotente: no falla si el producto no estaba. |
 
 Errores: 401 sin sesion; 404 `El producto no existe.`; 409 `Tu lista de favoritos está llena.` (limite `CART_RULES.MAX_WISHLIST_ITEMS`); 503 si catalog no responde.
+
+## Tests de integracion
+
+`yarn workspace cart-service test:integration` (requiere Docker). Levanta `postgres:17-alpine` con Testcontainers, aplica las migraciones y arma un modulo de Nest de prueba con el `PrismaService` real y los controllers de carrito y wishlist. `CatalogClient` se reemplaza por un stub en memoria (`test/support/cart-test-app.ts`) que devuelve `VariantAvailability` y `ProductSummary` controlados, o falla con 503. No se levanta RabbitMQ: el transporte lo cubren los tests de nest-common y el smoke con Docker.
+
+- `test/cart-schema.int-spec.ts`: unicos de ambas tablas.
+- `test/cart.int-spec.ts`: suma de cantidades, limite de stock, `MAX_ITEMS` solo en lineas nuevas, update/remove/clear, lineas no disponibles fuera del subtotal, aislamiento entre usuarios y propagacion del 503.
+- `test/wishlist.int-spec.ts`: add/remove idempotentes, orden mas reciente primero, producto inactivo visible, limite (409), aislamiento y 503.

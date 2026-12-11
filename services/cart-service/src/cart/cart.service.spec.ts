@@ -43,14 +43,14 @@ function setup() {
     findUnique: jest.fn<(args: unknown) => Promise<{ quantity: number } | null>>(),
     count: jest.fn<(args: unknown) => Promise<number>>(),
     upsert: jest.fn<(args: unknown) => Promise<unknown>>(),
-    update: jest.fn<(args: unknown) => Promise<unknown>>(),
+    updateMany: jest.fn<(args: unknown) => Promise<{ count: number }>>(),
     deleteMany: jest.fn<(args: unknown) => Promise<unknown>>(),
   };
   cartItem.findMany.mockResolvedValue([]);
   cartItem.findUnique.mockResolvedValue(null);
   cartItem.count.mockResolvedValue(0);
   cartItem.upsert.mockResolvedValue({});
-  cartItem.update.mockResolvedValue({});
+  cartItem.updateMany.mockResolvedValue({ count: 1 });
   cartItem.deleteMany.mockResolvedValue({ count: 0 });
   const getVariants = jest.fn<CatalogClient['getVariants']>().mockResolvedValue([buildVariant()]);
   const service = new CartService({ cartItem } as unknown as PrismaService, {
@@ -226,7 +226,10 @@ describe('CartService', () => {
       const { service, cartItem } = setup();
       cartItem.findUnique.mockResolvedValue({ quantity: 1 });
       await service.updateItem(meta, { variantId: 'v1', quantity: 4 });
-      expect(cartItem.update).toHaveBeenCalledWith({ where: key, data: { quantity: 4 } });
+      expect(cartItem.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'u1', variantId: 'v1' },
+        data: { quantity: 4 },
+      });
     });
 
     it('returns 404 when the line is not in the cart', async () => {
@@ -237,6 +240,17 @@ describe('CartService', () => {
         ITEM_NOT_IN_CART_MESSAGE,
       );
       expect(getVariants).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 when the line is deleted concurrently before the update', async () => {
+      const { service, cartItem } = setup();
+      cartItem.findUnique.mockResolvedValue({ quantity: 1 });
+      cartItem.updateMany.mockResolvedValue({ count: 0 });
+      await expectRpcError(
+        service.updateItem(meta, { variantId: 'v1', quantity: 2 }),
+        404,
+        ITEM_NOT_IN_CART_MESSAGE,
+      );
     });
 
     it('rejects invalid quantities with 400', async () => {
@@ -267,7 +281,7 @@ describe('CartService', () => {
         409,
         buildInsufficientStockMessage(5),
       );
-      expect(cartItem.update).not.toHaveBeenCalled();
+      expect(cartItem.updateMany).not.toHaveBeenCalled();
     });
 
     it('returns 404 when the variant vanished from the catalog', async () => {

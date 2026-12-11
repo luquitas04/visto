@@ -72,10 +72,13 @@ export class CartService {
     const variant = await this.getPurchasableVariant(data.variantId, meta);
     this.assertQuantityAllowed(data.quantity, variant);
 
-    await this.prisma.cartItem.update({
-      where: { userId_variantId: { userId, variantId: data.variantId } },
+    const { count } = await this.prisma.cartItem.updateMany({
+      where: { userId, variantId: data.variantId },
       data: { quantity: data.quantity },
     });
+    if (count === 0) {
+      throw createRpcError(HttpStatus.NOT_FOUND, ITEM_NOT_IN_CART_MESSAGE);
+    }
     return this.buildView(userId, meta);
   }
 
