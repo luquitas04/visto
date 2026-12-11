@@ -12,7 +12,7 @@ Ver `.env.example`. La app falla al arrancar si falta una requerida.
 | `PORT`           | no        | `3103`        | Puerto HTTP (solo `/health`)                                               |
 | `RABBITMQ_URL`   | si        | -             | URL de RabbitMQ (ej. `amqp://visto:visto@localhost:5672`)                  |
 | `DATABASE_URL`   | si        | -             | Postgres `cart_db` (ej. `postgresql://visto:visto@localhost:5432/cart_db`) |
-| `RPC_TIMEOUT_MS` | no        | `5000`        | Entero mayor o igual a 1. Timeout de las llamadas RPC a catalog-service    |
+| `RPC_TIMEOUT_MS` | no        | `3000`        | Entero mayor o igual a 1. Timeout de las llamadas RPC a catalog-service; tiene que ser menor que el del gateway |
 | `LOG_LEVEL`      | no        | `info`        | Nivel de pino                                                              |
 
 ## Como correrlo

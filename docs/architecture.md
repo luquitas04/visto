@@ -31,7 +31,7 @@ Decisiones que se desprenden de esto:
 
 ## Resiliencia
 - Handlers de eventos **idempotentes** (se guarda el id de cada evento procesado) y con **ack manual**.
-- Timeout de 5 s en llamadas RPC desde el gateway y desde cart-service hacia catalog-service (`RPC_TIMEOUT_MS`). Si un servicio no responde, se devuelve `503` con un mensaje claro.
+- Timeout de 5 s en llamadas RPC desde el gateway y de 3 s desde cart-service hacia catalog-service (`RPC_TIMEOUT_MS`). Una llamada interna siempre vence antes que la del gateway, así el `503` lleva el mensaje del servicio que realmente falló.
 - Los pedidos en `PENDING_PAYMENT` por más de 30 minutos se cancelan y liberan el stock.
 - `correlationId` en cada request y mensaje, presente en todos los logs.
 - Health checks (`/health`) en el gateway y en cada servicio (base de datos + RabbitMQ).

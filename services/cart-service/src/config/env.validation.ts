@@ -10,7 +10,7 @@ export class EnvironmentVariables extends BaseEnvironmentVariables {
 
   @IsInt()
   @Min(1)
-  RPC_TIMEOUT_MS: number = 5000;
+  RPC_TIMEOUT_MS: number = 3000;
 }
 
 export const validate = createEnvValidator(EnvironmentVariables);

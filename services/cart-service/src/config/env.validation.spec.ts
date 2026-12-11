@@ -20,7 +20,7 @@ describe('validate', () => {
     expect(result.NODE_ENV).toBe(NodeEnv.DEVELOPMENT);
     expect(result.PORT).toBe(3103);
     expect(result.LOG_LEVEL).toBe('info');
-    expect(result.RPC_TIMEOUT_MS).toBe(5000);
+    expect(result.RPC_TIMEOUT_MS).toBe(3000);
   });
 
   it('converts PORT to a number', () => {
