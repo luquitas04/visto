@@ -1,0 +1,24 @@
+services:
+  api-gateway:
+    environment:
+      THROTTLE_LIMIT: ${LOAD_THROTTLE_LIMIT:-100000}
+      LOGIN_THROTTLE_LIMIT: ${LOAD_THROTTLE_LIMIT:-100000}
+
+  k6:
+    profiles: ['load']
+    image: grafana/k6:1.4.0
+    entrypoint: ['k6']
+    command: ['run', '/scripts/purchase-load.js']
+    environment:
+      BASE_URL: http://api-gateway:3000
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-whsec_local_placeholder}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@visto.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-admin-123}
+      BROWSER_VUS: ${BROWSER_VUS:-80}
+      BUYER_VUS: ${BUYER_VUS:-20}
+      DURATION: ${DURATION:-5m}
+    volumes:
+      - ./tests/load:/scripts
+    depends_on:
+      api-gateway:
+        condition: service_healthy

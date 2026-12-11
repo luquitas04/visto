@@ -19,3 +19,6 @@ coverage
 !.yarn/sdks
 !.yarn/versions
 .yarn/install-state.gz
+
+# k6 results
+tests/load/results/
