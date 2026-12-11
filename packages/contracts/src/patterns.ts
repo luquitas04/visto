@@ -20,6 +20,7 @@ export const CATALOG_PATTERNS = {
   UPDATE_VARIANT: 'catalog.update-variant',
   DELETE_VARIANT: 'catalog.delete-variant',
   GET_VARIANTS: 'catalog.get-variants',
+  GET_PRODUCT_SUMMARIES: 'catalog.get-product-summaries',
   RESERVE_STOCK: 'catalog.reserve-stock',
   RELEASE_STOCK: 'catalog.release-stock',
   CONFIRM_STOCK: 'catalog.confirm-stock',

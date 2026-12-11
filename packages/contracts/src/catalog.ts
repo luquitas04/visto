@@ -58,6 +58,7 @@ export const CATALOG_RULES = {
   MAX_PRICE: 100_000_000,
   MAX_ITEMS_PER_RESERVATION: 50,
   MAX_COLLECTION_PRODUCTS: 24,
+  MAX_PRODUCT_SUMMARIES: 100,
   LENS_WIDTH_MM: { MIN: 30, MAX: 70 },
   BRIDGE_WIDTH_MM: { MIN: 10, MAX: 30 },
   TEMPLE_LENGTH_MM: { MIN: 110, MAX: 170 },
@@ -233,9 +234,14 @@ export interface VariantAvailability {
   productName: string;
   colorName: string;
   sku: string;
+  imageUrl: string | null;
   unitPrice: number;
   stock: number;
   isPurchasable: boolean;
+}
+
+export interface GetProductSummariesPayload {
+  productIds: string[];
 }
 
 export interface StockItem {
