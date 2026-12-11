@@ -15,6 +15,8 @@ import { type EnvironmentVariables, NodeEnv, validate } from './config/env.valid
 import { AuthModule } from './auth/auth.module.js';
 import { CartModule } from './cart/cart.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
+import { OrdersModule } from './orders/orders.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
 import { HealthModule } from './health/health.module.js';
 import { RpcModule } from './rpc/rpc.module.js';
 import { UsersModule } from './users/users.module.js';
@@ -52,6 +54,8 @@ import { WishlistModule } from './wishlist/wishlist.module.js';
     CatalogModule,
     CartModule,
     WishlistModule,
+    OrdersModule,
+    PaymentsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

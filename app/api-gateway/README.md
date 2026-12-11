@@ -80,6 +80,23 @@ Todas las rutas exigen `CUSTOMER` y llaman a cart-service (`QUEUES.CART`, `CART_
 
 `quantity` es un entero entre 1 y `CART_RULES.MAX_QUANTITY`. Los DELETE de una variante o un producto que no esta no dan error. Errores del servicio: 404 (variante o producto inexistente, o PATCH de una variante que no esta en el carrito), 409 (stock insuficiente, carrito o favoritos llenos), 503 (catalogo no disponible).
 
+### Pedidos y pagos
+
+Llaman a order-service (`QUEUES.ORDER`, `ORDER_PATTERNS`) y payment-service (`QUEUES.PAYMENT`, `PAYMENT_PATTERNS`).
+
+| Ruta | Acceso | Pattern | Respuesta |
+| --- | --- | --- | --- |
+| `POST /orders` | `CUSTOMER` | `CREATE` | 201 `CreateOrderResult` (crea el pedido desde el carrito, reserva stock y devuelve la URL de Stripe Checkout) |
+| `GET /orders` | `CUSTOMER` | `LIST_MINE` | 200 `Paginated<OrderSummary>` (`page`, `pageSize`) |
+| `GET /orders/:id` | `CUSTOMER` | `GET_MINE` | 200 `OrderView` (404 si no existe o es de otro cliente) |
+| `GET /admin/orders` | `ADMIN` | `LIST_ALL` | 200 `Paginated<AdminOrderSummary>` (filtros `status`, `userId` uuid) |
+| `PATCH /admin/orders/:id` | `ADMIN` | `UPDATE_STATUS` | 200 `OrderView` (body `{ status }` solo `SHIPPED` o `CANCELLED`; 409 si la transicion no esta permitida) |
+| `POST /payments/webhook` | publico (Stripe) | `HANDLE_WEBHOOK` | 200 `{ received: true }` |
+
+- Crear un pedido responde 409 con carrito vacio, items no disponibles o stock insuficiente, y 503 si una dependencia no responde.
+- El webhook no usa JWT, no tiene rate limit y no aparece en Swagger. Sin header `stripe-signature` o sin cuerpo crudo responde 400 `Firma del webhook ausente.` sin llamada RPC. Reenvia `{ rawBodyBase64, signature }`; la verificacion de la firma la hace payment-service, y sus errores (por ejemplo 400 firma invalida) se devuelven tal cual. No expone `isDuplicate`.
+- Cuerpo crudo: `main.ts` crea la app con `rawBody: true`, asi Nest guarda los bytes exactos en `req.rawBody` y sigue parseando JSON en el resto de las rutas. Cualquier app de test que ejercite el webhook debe usar `createNestApplication({ rawBody: true })`.
+
 ## Autenticacion y roles
 
 - `JwtAuthGuard` (global, deny por defecto) verifica el access token HS256 localmente con `JWT_ACCESS_SECRET`, sin RPC por request. Token ausente, invalido o vencido: 401 "Sesion invalida o vencida.". Si es valido setea `req.user = { userId, email, role }`.
