@@ -1,6 +1,8 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
 import {
+  CATALOG_RULES,
   type GetProductPayload,
+  type GetProductSummariesPayload,
   type ListProductsPayload,
   type Paginated,
   type ProductDetail,
@@ -10,15 +12,20 @@ import {
 import { createRpcError } from '@visto/nest-common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { isUuid } from '../stock/stock.constants.js';
 import {
   PRODUCT_DETAIL_SELECT,
   PRODUCT_SUMMARY_SELECT,
+  PRODUCT_SUMMARY_WITH_STATUS_SELECT,
   VISIBLE_PRODUCT_WHERE,
   toProductDetail,
   toProductSummary,
+  toProductSummaryWithStatus,
 } from './product.mapper.js';
 
 export const PRODUCT_NOT_FOUND_MESSAGE = 'Producto no encontrado.';
+
+export const TOO_MANY_PRODUCTS_MESSAGE = 'Se enviaron demasiados productos.';
 
 export interface ProductWhereOptions {
   isPublic?: boolean;
@@ -114,5 +121,32 @@ export class ProductsService {
       throw createRpcError(HttpStatus.NOT_FOUND, PRODUCT_NOT_FOUND_MESSAGE);
     }
     return toProductDetail(row);
+  }
+
+  async getSummaries({ productIds }: GetProductSummariesPayload): Promise<ProductSummary[]> {
+    if (productIds.length === 0) {
+      return [];
+    }
+    if (productIds.length > CATALOG_RULES.MAX_PRODUCT_SUMMARIES) {
+      throw createRpcError(HttpStatus.BAD_REQUEST, TOO_MANY_PRODUCTS_MESSAGE);
+    }
+    const uniqueIds = [...new Set(productIds)].filter(isUuid);
+    if (uniqueIds.length === 0) {
+      return [];
+    }
+    const rows = await this.prisma.product.findMany({
+      where: { id: { in: uniqueIds } },
+      select: PRODUCT_SUMMARY_WITH_STATUS_SELECT,
+    });
+    const rowsById = new Map(rows.map((row) => [row.id, row]));
+    const result: ProductSummary[] = [];
+
+    for (const id of uniqueIds) {
+      const row = rowsById.get(id);
+      if (row) {
+        result.push(toProductSummaryWithStatus(row));
+      }
+    }
+    return result;
   }
 }

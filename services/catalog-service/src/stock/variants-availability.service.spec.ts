@@ -12,6 +12,7 @@ interface Row {
   colorName: string;
   sku: string;
   stock: number;
+  images: string[];
   isActive: boolean;
   product: { slug: string; name: string; basePrice: number; isActive: boolean };
 }
@@ -22,6 +23,7 @@ function buildRow(overrides: Partial<Row> & { id: string }): Row {
     colorName: 'Black',
     sku: `SKU-${overrides.id}`,
     stock: 5,
+    images: [],
     isActive: true,
     product: { slug: 'aviator', name: 'Aviator', basePrice: 85000, isActive: true },
     ...overrides,
@@ -118,11 +120,28 @@ describe('VariantsAvailabilityService.getVariants', () => {
         productName: 'Aviator',
         colorName: 'Black',
         sku: 'SKU-00000000-0000-4000-8000-00000000000a',
+        imageUrl: null,
         unitPrice: 85000,
         stock: 3,
         isPurchasable: true,
       },
     ]);
+  });
+
+  it('uses the first image of the variant as imageUrl', async () => {
+    const { service, findMany } = buildService();
+    findMany.mockResolvedValue([
+      buildRow({
+        id: '00000000-0000-4000-8000-00000000000a',
+        images: ['https://cdn.visto.test/1.jpg', 'https://cdn.visto.test/2.jpg'],
+      }),
+    ]);
+
+    const result = await service.getVariants({
+      variantIds: ['00000000-0000-4000-8000-00000000000a'],
+    });
+
+    expect(result[0]?.imageUrl).toBe('https://cdn.visto.test/1.jpg');
   });
 
   it('flags inactive and out of stock items as not purchasable', async () => {

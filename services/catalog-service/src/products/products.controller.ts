@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   CATALOG_PATTERNS,
   type GetProductPayload,
+  type GetProductSummariesPayload,
   type ListProductsPayload,
   type Paginated,
   type ProductDetail,
@@ -23,5 +24,12 @@ export class ProductsController {
   @MessagePattern(CATALOG_PATTERNS.GET_PRODUCT)
   getBySlug(@Payload() message: RpcMessage<GetProductPayload>): Promise<ProductDetail> {
     return this.productsService.getBySlug(message.data);
+  }
+
+  @MessagePattern(CATALOG_PATTERNS.GET_PRODUCT_SUMMARIES)
+  getSummaries(
+    @Payload() message: RpcMessage<GetProductSummariesPayload>,
+  ): Promise<ProductSummary[]> {
+    return this.productsService.getSummaries(message.data);
   }
 }

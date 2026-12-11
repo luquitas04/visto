@@ -13,6 +13,7 @@ function buildController() {
   const productsService = {
     list: jest.fn<(data: unknown) => Promise<unknown>>(),
     getBySlug: jest.fn<(data: unknown) => Promise<unknown>>(),
+    getSummaries: jest.fn<(data: unknown) => Promise<unknown>>(),
   };
   return {
     controller: new ProductsController(productsService as unknown as ProductsService),
@@ -36,5 +37,14 @@ describe('ProductsController', () => {
 
     await expect(controller.getBySlug(message({ slug: 'aviator' }))).resolves.toBe('detail');
     expect(productsService.getBySlug).toHaveBeenCalledWith({ slug: 'aviator' });
+  });
+
+  it('delegates getSummaries with the message data', async () => {
+    const { controller, productsService } = buildController();
+    const data = { productIds: ['a'] };
+    productsService.getSummaries.mockResolvedValue(['summary']);
+
+    await expect(controller.getSummaries(message(data))).resolves.toEqual(['summary']);
+    expect(productsService.getSummaries).toHaveBeenCalledWith(data);
   });
 });

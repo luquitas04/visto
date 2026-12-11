@@ -39,6 +39,11 @@ export const PRODUCT_SUMMARY_SELECT = {
   variants: PUBLIC_VARIANTS_SELECT,
 } satisfies Prisma.ProductSelect;
 
+export const PRODUCT_SUMMARY_WITH_STATUS_SELECT = {
+  ...PRODUCT_SUMMARY_SELECT,
+  isActive: true,
+} satisfies Prisma.ProductSelect;
+
 export const PRODUCT_DETAIL_SELECT = {
   ...PRODUCT_SUMMARY_SELECT,
   description: true,
@@ -50,6 +55,9 @@ export const PRODUCT_DETAIL_SELECT = {
 } satisfies Prisma.ProductSelect;
 
 export type ProductSummaryRow = Prisma.ProductGetPayload<{ select: typeof PRODUCT_SUMMARY_SELECT }>;
+export type ProductSummaryWithStatusRow = Prisma.ProductGetPayload<{
+  select: typeof PRODUCT_SUMMARY_WITH_STATUS_SELECT;
+}>;
 export type ProductDetailRow = Prisma.ProductGetPayload<{ select: typeof PRODUCT_DETAIL_SELECT }>;
 type VariantRow = ProductSummaryRow['variants'][number];
 
@@ -95,6 +103,11 @@ export function toProductSummary(row: ProductSummaryRow): ProductSummary {
     colors: getColors(variants),
     isPurchasable: variants.some((variant) => variant.stock > 0),
   };
+}
+
+export function toProductSummaryWithStatus(row: ProductSummaryWithStatusRow): ProductSummary {
+  const summary = toProductSummary(row);
+  return { ...summary, isPurchasable: row.isActive && summary.isPurchasable };
 }
 
 export function toProductDetail(row: ProductDetailRow): ProductDetail {

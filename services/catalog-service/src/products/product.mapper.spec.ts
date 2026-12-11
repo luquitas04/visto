@@ -2,6 +2,7 @@ import {
   type ProductDetailRow,
   toProductDetail,
   toProductSummary,
+  toProductSummaryWithStatus,
   toPublicVariant,
 } from './product.mapper.js';
 
@@ -158,6 +159,37 @@ describe('product mapper', () => {
         model3dUrl: null,
       });
       expect(detail.variants.map((variant) => variant.id)).toEqual(['v1']);
+    });
+  });
+
+  describe('toProductSummaryWithStatus', () => {
+    it('equals the public summary when the product is active', () => {
+      const row = buildRow();
+
+      expect(toProductSummaryWithStatus({ ...row, isActive: true })).toEqual(toProductSummary(row));
+    });
+
+    it('is not purchasable when the product is inactive even with stock', () => {
+      const summary = toProductSummaryWithStatus({ ...buildRow(), isActive: false });
+
+      expect(summary.isPurchasable).toBe(false);
+      expect(summary.thumbnailUrl).toBe('https://cdn.visto.test/black-1.jpg');
+    });
+
+    it('is not purchasable when the active product has no stock', () => {
+      const row = { ...buildRow([buildVariant({ stock: 0 })]), isActive: true };
+
+      expect(toProductSummaryWithStatus(row).isPurchasable).toBe(false);
+    });
+
+    it('handles a product without active variants', () => {
+      const row = { ...buildRow([buildVariant({ isActive: false })]), isActive: true };
+
+      expect(toProductSummaryWithStatus(row)).toMatchObject({
+        thumbnailUrl: null,
+        colors: [],
+        isPurchasable: false,
+      });
     });
   });
 });

@@ -103,11 +103,14 @@ Los consumen cart-service y order-service. No tienen endpoint en el gateway ni c
 | Pattern | Payload | Respuesta |
 | --- | --- | --- |
 | `GET_VARIANTS` | `{ variantIds }` | `VariantAvailability[]`; 400 `Se enviaron demasiados productos.` |
+| `GET_PRODUCT_SUMMARIES` | `{ productIds }` | `ProductSummary[]`; 400 `Se enviaron demasiados productos.` |
 | `RESERVE_STOCK` | `{ orderId, items: [{ variantId, quantity }] }` | `{ orderId, status }`; 400, 404, 409 |
 | `RELEASE_STOCK` | `{ orderId }` | `{ orderId, status }`; 404, 409 |
 | `CONFIRM_STOCK` | `{ orderId }` | `{ orderId, status }`; 404, 409 |
 
-`GET_VARIANTS`: sin ids devuelve `[]`; mas de `MAX_ITEMS_PER_RESERVATION` ids responde 400. Deduplica y hace una sola consulta con el producto. Devuelve cada variante existente (activa o no) en el orden pedido y omite las inexistentes. `unitPrice` es el `basePrice` del producto; `isPurchasable` es producto activo, variante activa y `stock > 0`.
+`GET_VARIANTS`: sin ids devuelve `[]`; mas de `MAX_ITEMS_PER_RESERVATION` ids responde 400. Deduplica y hace una sola consulta con el producto. Devuelve cada variante existente (activa o no) en el orden pedido y omite las inexistentes. `imageUrl` es la primera imagen de la variante o `null`; `unitPrice` es el `basePrice` del producto; `isPurchasable` es producto activo, variante activa y `stock > 0`.
+
+`GET_PRODUCT_SUMMARIES` (codigo en `src/products/`, lo usa cart-service para la wishlist): sin ids devuelve `[]`; mas de `MAX_PRODUCT_SUMMARIES` ids responde 400. Deduplica, ignora ids que no son UUID, conserva el orden pedido y omite los inexistentes. A diferencia de los listados publicos incluye productos inactivos, con `isPurchasable: false` (producto activo y alguna variante activa con `stock > 0`).
 
 `RESERVE_STOCK`:
 

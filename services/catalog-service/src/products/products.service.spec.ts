@@ -1,16 +1,19 @@
 import { jest } from '@jest/globals';
-import { FrameMaterial, FrameShape, FrameSize, ProductSort } from '@visto/contracts';
+import { CATALOG_RULES, FrameMaterial, FrameShape, FrameSize, ProductSort } from '@visto/contracts';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import {
   PRODUCT_DETAIL_SELECT,
   PRODUCT_SUMMARY_SELECT,
+  PRODUCT_SUMMARY_WITH_STATUS_SELECT,
   type ProductDetailRow,
   type ProductSummaryRow,
+  type ProductSummaryWithStatusRow,
   VISIBLE_PRODUCT_WHERE,
 } from './product.mapper.js';
 import {
   PRODUCT_NOT_FOUND_MESSAGE,
   ProductsService,
+  TOO_MANY_PRODUCTS_MESSAGE,
   buildProductOrderBy,
   buildProductWhere,
 } from './products.service.js';
@@ -215,6 +218,85 @@ describe('ProductsService', () => {
         error: { statusCode: 404, message: PRODUCT_NOT_FOUND_MESSAGE, error: 'Not Found' },
       });
     });
+  });
+});
+
+const ID_A = '00000000-0000-4000-8000-00000000000a';
+const ID_B = '00000000-0000-4000-8000-00000000000b';
+const ID_C = '00000000-0000-4000-8000-00000000000c';
+
+function buildStatusRow(
+  id: string,
+  overrides: Partial<ProductSummaryWithStatusRow> = {},
+): ProductSummaryWithStatusRow {
+  return { ...buildSummaryRow({ id }), isActive: true, ...overrides };
+}
+
+describe('ProductsService.getSummaries', () => {
+  it('returns an empty list without querying', async () => {
+    const { service, product } = buildService();
+
+    expect(await service.getSummaries({ productIds: [] })).toEqual([]);
+    expect(product.findMany).not.toHaveBeenCalled();
+  });
+
+  it('ignores ids that are not uuids and skips the query when none is left', async () => {
+    const { service, product } = buildService();
+
+    expect(await service.getSummaries({ productIds: ['nope', ''] })).toEqual([]);
+    expect(product.findMany).not.toHaveBeenCalled();
+  });
+
+  it('rejects too many ids with 400', async () => {
+    const { service, product } = buildService();
+    const productIds = Array.from(
+      { length: CATALOG_RULES.MAX_PRODUCT_SUMMARIES + 1 },
+      (_, i) => `p${i}`,
+    );
+
+    await expect(service.getSummaries({ productIds })).rejects.toMatchObject({
+      error: { statusCode: 400, message: TOO_MANY_PRODUCTS_MESSAGE },
+    });
+    expect(product.findMany).not.toHaveBeenCalled();
+  });
+
+  it('deduplicates, keeps the requested order, omits missing ids and does not filter by activity', async () => {
+    const { service, product } = buildService();
+    product.findMany.mockResolvedValue([buildStatusRow(ID_A), buildStatusRow(ID_B)]);
+
+    const result = await service.getSummaries({
+      productIds: [ID_B, ID_C, ID_A, ID_B, 'invalid'],
+    });
+
+    expect(result.map((item) => item.id)).toEqual([ID_B, ID_A]);
+    expect(product.findMany).toHaveBeenCalledTimes(1);
+    expect(product.findMany).toHaveBeenCalledWith({
+      where: { id: { in: [ID_B, ID_C, ID_A] } },
+      select: PRODUCT_SUMMARY_WITH_STATUS_SELECT,
+    });
+  });
+
+  it('returns inactive products as not purchasable', async () => {
+    const { service, product } = buildService();
+    product.findMany.mockResolvedValue([buildStatusRow(ID_A, { isActive: false })]);
+
+    const result = await service.getSummaries({ productIds: [ID_A] });
+
+    expect(result).toHaveLength(1);
+    expect(result[0]?.isPurchasable).toBe(false);
+  });
+
+  it('flags active products by stock', async () => {
+    const { service, product } = buildService();
+    const [variant] = buildSummaryRow().variants;
+    product.findMany.mockResolvedValue([
+      buildStatusRow(ID_A, { variants: variant ? [{ ...variant, stock: 0 }] : [] }),
+      buildStatusRow(ID_B),
+    ]);
+
+    const result = await service.getSummaries({ productIds: [ID_A, ID_B] });
+
+    expect(result.map((item) => item.isPurchasable)).toEqual([false, true]);
   });
 });
 

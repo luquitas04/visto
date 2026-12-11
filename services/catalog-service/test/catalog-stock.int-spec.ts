@@ -6,6 +6,7 @@ import {
   FrameSize,
   ReservationStatus,
   type StockReservationResult,
+  type ProductSummary,
   type VariantAvailability,
 } from '@visto/contracts';
 import { randomUUID } from 'node:crypto';
@@ -26,7 +27,11 @@ describe('catalog-service stock handlers (integration)', () => {
   let testApp: TestApp;
   let skuCounter = 0;
 
-  const createVariant = async (stock: number, isActive = true): Promise<string> => {
+  const createVariant = async (
+    stock: number,
+    isActive = true,
+    images: string[] = [],
+  ): Promise<string> => {
     const product = await testApp.prisma.product.create({
       data: {
         slug: `p-${randomUUID()}`,
@@ -52,7 +57,7 @@ describe('catalog-service stock handlers (integration)', () => {
         colorHex: '#000000',
         sku: `STK-${skuCounter}`,
         stock,
-        images: [],
+        images,
         isLowStockAlertSent: stock <= 10,
       },
     });
@@ -125,6 +130,20 @@ describe('catalog-service stock handlers (integration)', () => {
       });
     });
 
+    it('exposes the first image as imageUrl or null', async () => {
+      const withImages = await createVariant(5, true, [
+        'https://cdn.visto.test/1.jpg',
+        'https://cdn.visto.test/2.jpg',
+      ]);
+      const withoutImages = await createVariant(5);
+
+      const result = await testApp.send<VariantAvailability[]>(CATALOG_PATTERNS.GET_VARIANTS, {
+        variantIds: [withImages, withoutImages],
+      });
+
+      expect(result.map((item) => item.imageUrl)).toEqual(['https://cdn.visto.test/1.jpg', null]);
+    });
+
     it('answers an empty list and rejects too many ids', async () => {
       expect(
         await testApp.send<VariantAvailability[]>(CATALOG_PATTERNS.GET_VARIANTS, {
@@ -134,6 +153,42 @@ describe('catalog-service stock handlers (integration)', () => {
 
       const error = await testApp.sendExpectingError(CATALOG_PATTERNS.GET_VARIANTS, {
         variantIds: Array.from({ length: 51 }, () => randomUUID()),
+      });
+      expect(error).toMatchObject({ statusCode: 400, message: TOO_MANY_ITEMS_MESSAGE });
+    });
+  });
+
+  describe('GET_PRODUCT_SUMMARIES', () => {
+    const getProductId = async (variantId: string): Promise<string> => {
+      const row = await testApp.prisma.productVariant.findUniqueOrThrow({
+        where: { id: variantId },
+        select: { productId: true },
+      });
+      return row.productId;
+    };
+
+    it('includes inactive products, keeps the order and computes isPurchasable', async () => {
+      const inStock = await getProductId(await createVariant(5));
+      const noStock = await getProductId(await createVariant(0));
+      const inactive = await getProductId(await createVariant(5, false));
+
+      const result = await testApp.send<ProductSummary[]>(CATALOG_PATTERNS.GET_PRODUCT_SUMMARIES, {
+        productIds: [inactive, MISSING_ID, inStock, noStock, inStock],
+      });
+
+      expect(result.map((item) => item.id)).toEqual([inactive, inStock, noStock]);
+      expect(result.map((item) => item.isPurchasable)).toEqual([false, true, false]);
+    });
+
+    it('answers an empty list and rejects too many ids', async () => {
+      expect(
+        await testApp.send<ProductSummary[]>(CATALOG_PATTERNS.GET_PRODUCT_SUMMARIES, {
+          productIds: [],
+        }),
+      ).toEqual([]);
+
+      const error = await testApp.sendExpectingError(CATALOG_PATTERNS.GET_PRODUCT_SUMMARIES, {
+        productIds: Array.from({ length: 101 }, () => randomUUID()),
       });
       expect(error).toMatchObject({ statusCode: 400, message: TOO_MANY_ITEMS_MESSAGE });
     });
