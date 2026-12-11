@@ -1,4 +1,4 @@
-import { EVENTS } from './events';
+import { EVENTS, EVENT_SUBSCRIBERS } from './events';
 import { PATTERNS } from './patterns';
 import { QUEUES } from './queues';
 
@@ -37,5 +37,23 @@ describe('contracts', () => {
   it('has one unique queue per service', () => {
     const queues = Object.values(QUEUES);
     expect(new Set(queues).size).toBe(Object.keys(PATTERNS).length);
+  });
+});
+
+describe('event subscribers', () => {
+  it('declares subscribers for every event', () => {
+    expect(Object.keys(EVENT_SUBSCRIBERS).sort()).toEqual(Object.values(EVENTS).sort());
+  });
+
+  it('only routes events to known queues', () => {
+    const queues = Object.values(QUEUES) as string[];
+    Object.values(EVENT_SUBSCRIBERS)
+      .flat()
+      .forEach((queue) => expect(queues).toContain(queue));
+  });
+
+  it('delivers payment results to order-service', () => {
+    expect(EVENT_SUBSCRIBERS[EVENTS.PAYMENT_SUCCEEDED]).toContain(QUEUES.ORDER);
+    expect(EVENT_SUBSCRIBERS[EVENTS.PAYMENT_FAILED]).toContain(QUEUES.ORDER);
   });
 });

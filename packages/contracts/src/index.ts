@@ -8,3 +8,5 @@ export * from './pagination';
 export * from './auth';
 export * from './catalog';
 export * from './cart';
+export * from './order';
+export * from './payment';

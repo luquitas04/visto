@@ -47,6 +47,7 @@ export const ORDER_PATTERNS = {
 
 export const PAYMENT_PATTERNS = {
   CREATE_CHECKOUT_SESSION: 'payment.create-checkout-session',
+  EXPIRE_CHECKOUT_SESSION: 'payment.expire-checkout-session',
   HANDLE_WEBHOOK: 'payment.handle-webhook',
 } as const;
 
