@@ -6,6 +6,7 @@ import { validate } from './config/env.validation.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
+import { WishlistModule } from './wishlist/wishlist.module.js';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
     PrismaModule,
     CatalogModule,
     HealthModule,
+    WishlistModule,
   ],
   providers: [
     { provide: APP_INTERCEPTOR, useClass: RpcContextInterceptor },

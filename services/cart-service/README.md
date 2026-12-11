@@ -56,3 +56,15 @@ Prisma 7 con `@prisma/adapter-pg` (pool de 5 conexiones). Ids uuid, columnas en 
 ## Patrones RPC (cola `cart_queue`)
 
 Los patrones `CART_PATTERNS` de `@visto/contracts` se implementan en las proximas tareas.
+
+## Wishlist
+
+`WishlistModule` (`src/wishlist/`) guarda productos (no variantes) por usuario. Todos los handlers exigen sesion (`meta.userId`, 401 si falta) y los payloads nunca llevan `userId`. Todos responden `WishlistView`: `{ items: [{ product: ProductSummary, addedAt }] }`, del mas reciente al mas antiguo.
+
+| Patron | Payload | Comportamiento |
+| --- | --- | --- |
+| `cart.get-wishlist` | - | Lista los favoritos. Sin filas devuelve `{ items: [] }` sin llamar a catalog. Los productos inactivos se muestran (`isPurchasable: false`); los que catalog ya no devuelve se omiten. |
+| `cart.add-wishlist-item` | `{ productId }` | Idempotente: si ya existe devuelve la vista sin errores. Si no, verifica el producto en catalog y agrega. Un duplicado concurrente se ignora (`skipDuplicates`). |
+| `cart.remove-wishlist-item` | `{ productId }` | Idempotente: no falla si el producto no estaba. |
+
+Errores: 401 sin sesion; 404 `El producto no existe.`; 409 `Tu lista de favoritos está llena.` (limite `CART_RULES.MAX_WISHLIST_ITEMS`); 503 si catalog no responde.
