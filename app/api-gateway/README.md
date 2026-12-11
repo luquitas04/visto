@@ -1,6 +1,6 @@
 # api-gateway
 
-Unica entrada HTTP publica de Visto (NestJS). Expone la API REST y se comunica con los servicios por RabbitMQ. Incluye configuracion validada, logs con correlation id, seguridad, Swagger, health check, autenticacion JWT, roles y los endpoints de auth, usuarios y catalogo.
+Unica entrada HTTP publica de Visto (NestJS). Expone la API REST y se comunica con los servicios por RabbitMQ. Incluye configuracion validada, logs con correlation id, seguridad, Swagger, health check, autenticacion JWT, roles y los endpoints de auth, usuarios, catalogo, carrito y favoritos.
 
 ## Variables de entorno
 
@@ -62,6 +62,23 @@ Reglas de validacion:
 - Slug en la ruta que no cumple `SLUG_PATTERN` o supera `SLUG_MAX_LENGTH`: 404 con el mismo mensaje del servicio, sin llamada RPC. Ids de admin que no son UUID: 400 `El identificador no es válido.`.
 - Crear producto: 1 a `MAX_VARIANTS_PER_PRODUCT` variantes sin SKUs repetidos. `model3dUrl` y las imagenes aceptan una ruta relativa (`/...`, no `//`) o una URL `https://`; `model3dUrl: null` en el PATCH lo quita.
 - Errores del servicio (404, 409, 403) se devuelven con su mismo status y cuerpo.
+
+### Carrito y favoritos
+
+Todas las rutas exigen `CUSTOMER` y llaman a cart-service (`QUEUES.CART`, `CART_PATTERNS`). Los ids de la ruta que no son UUID responden 400 sin llamada RPC.
+
+| Ruta | Pattern | Respuesta |
+| --- | --- | --- |
+| `GET /cart` | `GET` | 200 `CartView` |
+| `POST /cart/items` | `ADD_ITEM` | 201 `CartView` (body `{ variantId, quantity }`, suma si ya existe) |
+| `PATCH /cart/items/:variantId` | `UPDATE_ITEM` | 200 `CartView` (body `{ quantity }`) |
+| `DELETE /cart/items/:variantId` | `REMOVE_ITEM` | 200 `CartView` |
+| `DELETE /cart/items` | `CLEAR` | 200 `CartView` |
+| `GET /wishlist` | `GET_WISHLIST` | 200 `WishlistView` |
+| `POST /wishlist` | `ADD_WISHLIST_ITEM` | 201 `WishlistView` (body `{ productId }`, idempotente) |
+| `DELETE /wishlist/:productId` | `REMOVE_WISHLIST_ITEM` | 200 `WishlistView` |
+
+`quantity` es un entero entre 1 y `CART_RULES.MAX_QUANTITY`. Los DELETE de una variante o un producto que no esta no dan error. Errores del servicio: 404 (variante o producto inexistente, o PATCH de una variante que no esta en el carrito), 409 (stock insuficiente, carrito o favoritos llenos), 503 (catalogo no disponible).
 
 ## Autenticacion y roles
 

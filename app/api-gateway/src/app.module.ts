@@ -13,10 +13,12 @@ import { TOO_MANY_REQUESTS_MESSAGE } from './common/throttler.constants.js';
 import { HttpExceptionFilter } from './common/http-exception.filter.js';
 import { type EnvironmentVariables, NodeEnv, validate } from './config/env.validation.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CartModule } from './cart/cart.module.js';
 import { CatalogModule } from './catalog/catalog.module.js';
 import { HealthModule } from './health/health.module.js';
 import { RpcModule } from './rpc/rpc.module.js';
 import { UsersModule } from './users/users.module.js';
+import { WishlistModule } from './wishlist/wishlist.module.js';
 
 @Module({
   imports: [
@@ -48,6 +50,8 @@ import { UsersModule } from './users/users.module.js';
     AuthModule,
     UsersModule,
     CatalogModule,
+    CartModule,
+    WishlistModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },
