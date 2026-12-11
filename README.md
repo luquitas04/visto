@@ -83,8 +83,8 @@ Ambos requieren la base migrada. Con el stack en Docker, ver la sección Seed de
 
 - **Unitarios:** `yarn test` (Jest, con dependencias mockeadas).
 - **Integración:** `yarn test:integration` (Jest + Testcontainers con Postgres y RabbitMQ reales; requiere Docker). También por paquete: `yarn workspace <servicio> test:integration`.
-- **E2E (flujo de compra con Stripe falso):** ver [`docs/testing.md`](docs/testing.md).
-- **Carga (k6):** ver [`docs/testing.md`](docs/testing.md).
+- **E2E (Jest + supertest contra el stack en Docker con Stripe falso):** levantar con `docker compose -f docker-compose.yml -f docker-compose.e2e.yml --profile e2e up -d --build --wait` y correr `yarn test:e2e`. Ver [`tests/e2e/README.md`](tests/e2e/README.md).
+- **Carga (k6, 100 usuarios virtuales, 5 min):** `docker compose -f docker-compose.yml -f docker-compose.e2e.yml -f docker-compose.load.yml --profile e2e --profile load run --rm --no-deps k6`, con el stack levantado como indica [`tests/load/README.md`](tests/load/README.md). Resultados en [`docs/architecture.md`](docs/architecture.md#resultado-de-la-prueba-de-carga).
 
 ## Estructura
 
@@ -92,7 +92,7 @@ Ambos requieren la base migrada. Con el stack en Docker, ver la sección Seed de
 app/        api-gateway (NestJS, única entrada HTTP pública)
 services/   auth-service · catalog-service · cart-service · order-service · payment-service
 packages/   config (tsconfig/ESLint/Prettier) · contracts (patterns, eventos, payloads) · nest-common (piezas compartidas de los servicios NestJS)
-tests/      e2e (flujo de compra contra el stack en Docker)
+tests/      e2e (Jest + supertest contra el stack en Docker) · load (k6)
 docker/     inicialización de Postgres
 docs/       documentación de referencia
 ```
